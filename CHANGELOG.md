@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The `install-template` skill description is shorter (344 characters, from 499).
+  It loads into every session's skill listing.
+
 ## [0.18.0] - 2026-11-18
 
 ### Added
