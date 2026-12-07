@@ -42,6 +42,12 @@ To check, since plan 019 could only try them with stand-in directories:
    was tried once on a real install and found the folder
 6. A real dropped mount under WSL: which error it gives, and whether the command
    reports `mount-down` and not `target-missing`
+   - Added 2026-12-07, from the owner: this is a WSL check only. A dropped mount has
+     never been recorded on macOS, so `mount-down` there is not a case to chase. macOS
+     has quirks of its own, and the known one is a read of an online-only file that
+     stalls. So item 4 also looks at whether the command's own reads of a target (the
+     listing behind the empty check, and each `expect` path) can stall there. Both
+     only list or stat, and should not fetch a file's content
 7. The `drive-folder` kind against a real shared folder, from the owner's account and
    from a second one, and then whether to detect a shortcut's target by the folder's id
 8. The prompt in a real terminal: two matches, a choice, and the answer saved to the
