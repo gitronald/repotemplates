@@ -2,6 +2,7 @@
 
 | # | Plan | Status | Concluded | PR |
 |---|---|---|---|---|
+| 019 | [Add a links command that sets up a repo's symlinks into cloud-synced folders](plans/019-links-command/plan.md) | draft | — | — |
 | 018 | [Check the release tag against the package version before publishing](plans/018-publish-tag-version-check/plan.md) | draft | — | — |
 | 011 | [Ship multiple templates: python-package, bash, and python-workspace](plans/011-multiple-templates/plan.md) | draft | — | — |
 | 009 | [Offer CodeQL default setup on public repos](plans/009-codeql-default-setup/plan.md) | draft | — | — |

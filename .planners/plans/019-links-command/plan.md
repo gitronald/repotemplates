@@ -1,0 +1,208 @@
+---
+id: 19
+slug: links-command
+status: draft
+branch:
+created: 2026-12-07T13:19:11-08:00
+concluded:
+pr:
+---
+
+# Add a links command that sets up a repo's symlinks into cloud-synced folders
+
+## Plan
+
+### Goal
+
+Some repos keep data out of git in a cloud-synced folder (a Google Drive shared drive, a
+folder in someone's My Drive, a Dropbox folder) and reach it through a gitignored
+symlink. Every checkout needs that link made by hand: a fresh clone, a second machine,
+a collaborator's laptop, each new worktree. The usual instruction is an `ln -s` line in
+a README with one person's mount path in it, which is wrong on every other machine.
+
+Add a command that makes those links for anyone who uses the repo:
+
+```bash
+uvx repotemplates links create
+```
+
+The repo commits a small record of what it links to, named the way the drive names it.
+The command finds where that drive is mounted on this machine, makes the links, and
+proves each one reads. Nothing in the repo holds a machine's path.
+
+### Why here
+
+- This package is already the thing a repo's setup comes from, it has a CLI that runs
+  with `uvx` and needs no clone, and it ships skills that print from the installed
+  release
+- One implementation. The alternative, a script copied into each repo, is how hand-made
+  versions of this drift apart: a survey of several repos that link a synced folder
+  found two skills written for the purpose that disagreed on nearly every case, and
+  several READMEs with a pasted `ln -s`
+- The command reads only the record, so it works in a repo that was not scaffolded
+  from the template and in one that is not a Python project
+
+### What ships in a repo that needs it
+
+- The record (below), committed
+- A line in its README naming the command
+- Optionally the skill's stub, written by `repotemplates install --local`
+
+A repo with no record is untouched: the template does not gain the file, and the
+command says there is nothing to link.
+
+### The record
+
+One committed file at the repo root. The name and whether it is a file of its own or a
+`pyproject.toml` table is open question 1; a file of its own is proposed, since a table
+leaves out a repo with no `pyproject.toml`.
+
+```toml
+[[link]]
+path = "data/external"             # where the link goes, relative to the repo root
+kind = "shared-drive"              # shared-drive | drive-folder | dropbox
+drive = "Example Team Drive"       # shared-drive: the drive's name
+folder = "Data"                    # the path below the root
+required = true
+expect = ["README.md"]             # paths that must exist through the link
+```
+
+What each kind records, and why they differ:
+
+| Kind | Recorded | Same for every user? |
+|---|---|---|
+| `shared-drive` | the drive's name and the path below it | yes: every member sees the drive at the same path under their mount |
+| `drive-folder` | the folder's Drive id and name | the id is; the path is not. Its owner has it somewhere in their My Drive, and anyone it is shared with reaches it through a shortcut, under the mount's shortcut-target folder, by id |
+| `dropbox` | the path below the Dropbox folder | yes for a shared folder each person keeps at the same place, otherwise set per user |
+
+A record never holds an absolute path, a drive letter, or a home directory. The command
+refuses one that does, and says which field.
+
+`expect` is the guard against a link that looks right and is not: an empty or mistaken
+target makes every later check pass on nothing, so the last step always reads
+something known to be there.
+
+### Finding the mount on this machine
+
+In order, stopping at the first that gives a folder that exists:
+
+1. **Another checkout of the same repo.** In a worktree, the main checkout's link is
+   read and its stored target reused
+2. **The user's own setting**, a file under the user's config directory that maps a
+   drive or folder to a local path. This is where an unusual layout is written once
+3. **Detection** of the usual locations of the sync client: under WSL, each mounted
+   Windows drive that has a `Shared drives` or `My Drive` folder at its root; on macOS,
+   the client's folders under `~/Library/CloudStorage` and the older `~/Google Drive`;
+   for Dropbox, the folder its own config names
+4. **Asking**, when the run is interactive, and saving the answer to the user's setting
+   so it is asked once per machine and not once per checkout
+
+More than one match (two accounts mounted, each with a drive of that name) is listed
+and asked about, never guessed. A run with no terminal that reaches step 4 fails and
+names the command to run by hand.
+
+### Checks
+
+Each comes from a failure someone has already had:
+
+- **The mount is down, or the path is wrong.** A dropped mount is reported as that
+  (the error differs from a missing folder), so nobody goes looking for a typo
+- **A `~` that was never expanded**, which makes a directory named `~`
+- **The target is missing or empty**
+- **The link's path is taken**: already the right link (nothing to do), a link to
+  somewhere else (reported, repointed only with `--repoint`), or a real directory
+  (stop: the command never moves or deletes one)
+- **The link's path is not gitignored.** A tracked symlink carries one machine's path
+  into git, so the command stops and names the ignore line to add
+- **A worktree has no link**, the commonest of all: `check --worktrees` lists every
+  checkout of the repo and what each lacks
+
+The command makes links and nothing else. It never creates, moves, or deletes anything
+in a synced folder, where every write is an upload.
+
+### Commands
+
+Proposed shape, open question 2:
+
+| Command | Does |
+|---|---|
+| `repotemplates links check [repo]` | read-only: each recorded link and its state; exit 1 when a required one is missing or fails `expect` |
+| `repotemplates links create [repo]` | make what is missing, then run the checks |
+
+`--json` on both, as `check` and `upgrade` have. `check` exiting non-zero is what lets
+a repo's tests or setup name a missing link and the command that fixes it, in place of
+failing on a missing path.
+
+A worktree hook can call `links create` so a new worktree gets its links with no
+session involved. Wiring that into any tool that makes worktrees is outside this plan.
+
+### The skill
+
+A bundled `setup-links` skill, a thin wrapper: it runs `check`, explains what it found,
+and handles the cases that need a person (two matches, a real directory in the way, a
+target that does not exist yet). The command stays complete without it.
+
+The three skills shipped today each act on another repo, so their stubs install
+globally. This one acts on the repo it is run in, so it is the first where
+`install --local` is the expected route, and `host.py`'s note on that needs revising.
+
+### Platforms
+
+WSL, macOS, and Linux. Native Windows is out: making a symlink there needs a privilege
+most accounts lack. Linux has no official Drive client, so on Linux a Drive link
+resolves through the user's setting or not at all.
+
+### Order
+
+1. Settle open questions 1 to 4
+2. The record: parsing, validation, and the refusal of machine paths
+3. Resolution: reuse from another checkout, the user's setting, detection, asking
+4. `links check`, then `links create`, with tests on a scratch repo and a scratch
+   directory standing in for a mount. No test touches a real synced folder
+5. The skill, and the `--local` note
+6. README and CHANGELOG
+
+### Out of scope
+
+- Deciding what data belongs in a synced folder
+- Moving data onto a drive, or between drives
+- Mounting a drive or installing a sync client
+- Code in a repo that reads a mount path from its own config. The command gives such
+  code one link to read through; changing the code is that repo's work
+
+### Risks
+
+- **Detection guesses wrong.** It is third in the order, never chooses between two
+  matches, and `expect` runs after it
+- **The package grows past its name.** A links command is repo setup, which is what
+  the package is for, but it is the first command about a checkout's data and not its
+  tooling. If it grows, it is extracted into a package of its own and this one keeps
+  a thin call to it
+- **A record names a drive.** A drive's or folder's name is in git. For a public repo
+  that may be more than the owner wants shown; the docs say so
+
+### Not verified
+
+- The `drive-folder` kind. That a shared My Drive folder appears under the mount's
+  shortcut-target folder by id is taken from one working link on one machine. It needs
+  a check from a second account before the kind is built
+- The macOS locations, which are from documentation and one existing skill's text, not
+  from a machine
+- Dropbox's config file as the way to find its folder on each platform
+
+## Handoff
+
+State: draft. Nothing is implemented.
+
+Open questions, numbered once:
+
+1. The record's file name, and a file of its own (proposed) or a `pyproject.toml` table
+2. The command's shape: a `links` group with `check` and `create` (proposed), or one
+   command with a flag
+3. Where the user's setting lives, and its format
+4. `expect` as a list of paths (proposed) or a command the repo supplies. Paths are
+   simpler and run no code from the record
+5. Whether `repotemplates check` also reports link state for a repo that has a record
+6. How the `drive-folder` kind resolves for the folder's owner, who has no shortcut
+
+Next: question 1 to 4 with the owner, then step 2.
