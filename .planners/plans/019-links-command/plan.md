@@ -1,14 +1,14 @@
 ---
 id: 19
 slug: links-command
-status: active
+status: done
 branch: feature/019-links-command
 created: 2026-12-07T13:19:11-08:00
-concluded:
+concluded: 2026-12-07T14:15:46-08:00
 pr: https://github.com/gitronald/repotemplates/pull/81
 ---
 
-# Add a links command that sets up a repo's symlinks into cloud-synced folders
+# Add a symlink command that sets up a repo's symlinks into cloud-synced folders
 
 ## Plan
 
@@ -228,26 +228,86 @@ resolves through the user's setting or not at all.
 
 ## Handoff
 
-State: draft. Nothing is implemented.
-
-Questions 1 to 4 and 6 were answered on 2026-12-07 with the option each proposed, when
-the owner asked for the plan to be implemented. Each answer is beside its question.
+State: closed. Everything is implemented, reviewed, committed, and pushed on
+`feature/019-links-command`; what remains is the merge of the PR. The feature was renamed
+from links to symlink in the review round, so read "links" in the spec above as
+"symlink": the command group is `repotemplates symlink` (`check`, `create`), the record is
+`.symlinks.toml` with `[[symlink]]` tables, the user's setting is
+`repotemplates/symlinks.toml`, the skill is `setup-symlinks`, and the package is
+`src/repotemplates/symlinks/`. There is no alias for the old names: nothing was released.
 
 Open questions, numbered once:
 
 1. The record's file name, and a file of its own (proposed) or a `pyproject.toml` table.
-   **Answered 2026-12-07:** a file of its own, `.links.toml` at the repo root
-2. The command's shape: a `links` group with `check` and `create` (proposed), or one
-   command with a flag. **Answered 2026-12-07:** the group
+   **Answered 2026-12-07:** a file of its own, `.symlinks.toml` at the repo root
+2. The command's shape: a group with `check` and `create` (proposed), or one command
+   with a flag. **Answered 2026-12-07:** the group, named `symlink`
 3. Where the user's setting lives, and its format. **Answered 2026-12-07:** TOML, at
-   `repotemplates/links.toml` under `$XDG_CONFIG_HOME`, or under `.config` in the home
+   `repotemplates/symlinks.toml` under `$XDG_CONFIG_HOME`, or under `.config` in the home
    directory when that is unset, on every platform, so no dependency is added to find it
 4. `expect` as a list of paths (proposed) or a command the repo supplies. Paths are
    simpler and run no code from the record. **Answered 2026-12-07:** paths
-5. Whether `repotemplates check` also reports link state for a repo that has a record
+5. Whether `repotemplates check` also reports symlink state for a repo that has a
+   record. **Handed to plan 020** (`symlink-skill-reach-and-detection-checks`), its
+   item 3. Not built; `check` is unchanged
 6. How the `drive-folder` kind resolves for the folder's owner, who has no shortcut.
-   **Answered 2026-12-07, for the first version:** through another checkout's link,
+   **Answered 2026-12-07, for the first version:** through another checkout's symlink,
    the user's setting, or asking, for the owner and for everyone else. Detection of a
-   shortcut target by id is not built until it is checked from a second account
+   shortcut target by id is not built until it is checked from a second account, which
+   is plan 020's item 7
 
-Next: activate and implement, from step 2 of the order. Question 5 stays open.
+Handed to plan 020, which owns every item this plan leaves open:
+
+- Question 5, above
+- The skill does not reach every repo the command does: a stub written by
+  `install --local` calls `uv run repotemplates`, so it needs the package in the repo's
+  own environment, while the command alone runs anywhere through `uvx`
+- `install --local` writes every bundled skill's stub, not `setup-symlinks` alone
+- Four findings of the closing review, each a change to a detection check, so not made
+  here. Plan 020's text was written before the review and does not list them yet:
+  - outside a Drive mount, any empty directory above a missing target reads as
+    `mount-down`, whether or not it is a mount point
+  - a real folder whose name starts with `~` reads as an unexpanded `~`, and cannot be
+    linked through the setting, an answer, or `--target`
+  - a permission error at a symlink's path, here or in another checkout, ends in a
+    traceback and not an exit code
+  - a `git` that fails for a reason other than "not a repository" reads as `no git`,
+    which skips the ignore guard
+
+Not verified, all with plan 020:
+
+- Detection on macOS, which is from documentation and has not run on a machine
+- Dropbox's own config as the way to find its folder on macOS and Linux. Under WSL it
+  was tried once on a real install and found the folder
+- A real dropped mount: which error it gives, and whether it reads `mount-down`
+- The `drive-folder` kind against a real shared folder, from the owner's account or a
+  second one
+- The prompt in a real terminal. Tests drive it through a stand-in asker
+- The last two of the four review findings above, which were read from the code and
+  not reproduced
+- The escaped ignore line on a git other than Linux's
+- Whether each commit before the branch's tip passes the checks on its own
+
+Next: nothing in this plan. Plan 020 starts with its checks on real machines.
+
+## Retrospective
+
+- The spec's four checks on a symlink's path held up, and the surprise was git, twice:
+  an ignore line with a trailing slash does not cover a symlink, and git cannot answer
+  for a path below a symlinked directory. Both showed up as advice the command gave that
+  could not work, which a test of the state alone does not catch. Testing the advice
+  (add the line the command names, then ask git) is what found the second one
+- The rename from links to symlink cost two commits because nothing was released. It
+  was raised only once the README showed the names in use, so for a new command, writing
+  the README's first paragraph before the code would surface a naming objection earlier
+- `create --target` was not in the spec and turned out to be the route a session uses
+  every time, since a session has no terminal. A plan for a command that asks questions
+  should say from the start how it is answered without one
+- One machine could not check most of what detection claims, and the try on a real WSL
+  machine changed the picture at once (two accounts, two matches). The unverified items
+  were listed as the work went and given a plan of their own, which let this one close
+  without pretending to them
+- The implementation was delegated and first read in full at the close. The review
+  found one crash and several wrong hints, all small, and no change to the design. A
+  read at the halfway point, after resolution and before the command, would have cost
+  less than carrying the findings to the end
