@@ -51,7 +51,7 @@ jobs:
                <(unzip -Z1 "$RUNNER_TEMP"/dist/*.whl | sed -n 's|^repotemplates/template/||p' | sort)
           for f in scripts/init.sh scripts/renovatabot-enroll.sh \
                    prompts/install-template/SKILL.md prompts/install-renovatabot/SKILL.md \
-                   prompts/check-publishing/SKILL.md; do
+                   prompts/check-publishing/SKILL.md prompts/setup-symlinks/SKILL.md; do
             unzip -Z1 "$RUNNER_TEMP"/dist/*.whl | grep -qx "repotemplates/$f" \
               || { echo "wheel lacks repotemplates/$f"; exit 1; }
           done

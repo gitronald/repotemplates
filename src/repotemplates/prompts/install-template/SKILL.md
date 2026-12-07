@@ -1,6 +1,6 @@
 ---
 name: install-template
-description: Scaffold a new repo from repotemplates or upgrade an existing repo to the latest template standard (uv, ruff, pyrefly, pre-commit, Claude hooks, GitHub Actions, planners, stanza). Use whenever the user wants to create a new project from the template, "install the template", bring a repo "up to standard", sync a repo with repotemplates, or retrofit the template's tooling onto an existing package, app, or site — even if they only name one piece of it (e.g. "add the lint hooks from the template").
+description: Scaffold a new repo from repotemplates or upgrade an existing one to the latest template standard (uv, ruff, pyrefly, pre-commit, Claude hooks, GitHub Actions, planners, stanza). Use to create a project from the template, "install the template", bring a repo "up to standard", or add any one piece of the template's tooling to an existing repo.
 ---
 
 # Install template

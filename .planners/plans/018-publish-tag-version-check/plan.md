@@ -1,0 +1,114 @@
+---
+id: 18
+slug: publish-tag-version-check
+status: draft
+branch:
+created: 2026-12-07T11:15:39-08:00
+concluded:
+pr:
+---
+
+# Check the release tag against the package version before publishing
+
+## Plan
+
+### Goal
+
+The publish workflow refuses to build and upload when the pushed tag does not
+name the version the package declares. Today it builds whatever
+`pyproject.toml` says and uploads it for any `v*` tag.
+
+### Why
+
+`publish.yml` runs on a `v*` tag push and never compares the tag with the
+version. A tag pushed by hand on the wrong commit (`v1.2.0` on a tree whose
+version is `1.1.0`, or a prerelease) uploads a distribution whose version is
+not the tag's. PyPI does not let a version be uploaded twice, so the mistake
+cannot be undone: the version is used up, and the tag and the index disagree
+from then on.
+
+A release cut by a release tool that bumps the version and tags the same
+commit cannot hit this. The check is for every other way a tag gets pushed.
+
+Found in a review of a repo scaffolded from this template, whose workflow is
+the template's file. Both copies here lack the check:
+
+- `template/.github/workflows/publish.yml`, which scaffolded repos receive;
+- `.github/workflows/publish.yml`, this repo's own.
+
+### Decisions
+
+1. **The check is a step in the `build` job, after `uv build` and before the
+   artifact is uploaded.** A mismatch fails the job, so `publish` (which
+   `needs: build`) never runs and nothing reaches PyPI.
+2. **The tag is compared with what was built, not with `pyproject.toml`.**
+   The step requires a file `dist/*-<version>.tar.gz`, where `<version>` is
+   the tag without its leading `v`. That checks the thing being uploaded, and
+   it holds for a project whose version is dynamic (set by the build backend)
+   as well as for a static one. See open question 1 for the alternative.
+3. **The failure names both sides**, as a workflow error annotation: the tag,
+   and the distribution files found.
+4. **No new input, variable, or secret.** `GITHUB_REF_NAME` is the tag.
+5. **Scaffolded repos get it by the normal template sync**, as with any other
+   change to a templated file. No fleet-wide push is part of this plan.
+
+A sketch of the step, to be settled in implementation:
+
+```yaml
+      - name: Check the tag names the built version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if ! ls dist/*-"$version".tar.gz >/dev/null 2>&1; then
+            echo "::error::tag $GITHUB_REF_NAME does not match the built distribution: $(ls dist)"
+            exit 1
+          fi
+```
+
+### Changes
+
+- `template/.github/workflows/publish.yml` and
+  `.github/workflows/publish.yml`: the step.
+- Tests: assert the step is present in both files and sits between the build
+  and the artifact upload. Run the step's script against a temporary `dist/`
+  for a matching tag, a mismatched tag, and a prerelease tag.
+- `docs/guides/trusted-publishers.md`: one paragraph on the check and what a
+  failure means.
+- The `check-publishing` skill prompt: mention the check where it lists what
+  the workflow does, if it lists steps.
+- `CHANGELOG.md`: an entry under Changed.
+
+### Order
+
+1. The step in the template's workflow, with its tests.
+2. The same step in this repo's own workflow.
+3. Docs, skill prompt, changelog.
+
+### Out of scope
+
+- Checking that the tag sits on the default branch, or on a merge commit.
+- Checking that the version is not already on PyPI before building.
+- Any other difference between this repo's workflow and the template's.
+
+### Risks
+
+- **A tag that spells a version differently from the build.** A tag such as
+  `v1.0.0-rc1` builds `1.0.0rc1`, and the file check would fail a correct
+  release. Tags written in the normalised form (`v1.0.0rc1`) pass. The guide
+  says which form to use, and the prerelease test covers it.
+- **A project name with a version-like suffix** could match the glob by
+  accident. The pattern anchors on `-<version>.tar.gz`, which only the
+  version segment ends.
+
+## Handoff
+
+Draft, not started. No code has been written and no branch exists.
+
+Open questions:
+
+1. Compare with the built file (decision 2) or with the declared version
+   (`uv version --short`, one line, exact string compare)? The second is
+   simpler to read and fails with a clearer message, but it does not work for
+   a project with a dynamic version and it checks the declaration, not the
+   upload.
+
+Not verified: how the check behaves for a tag in a non-normalised form.
