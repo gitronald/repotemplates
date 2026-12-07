@@ -2,6 +2,7 @@
 
 | # | Plan | Status | Concluded | PR |
 |---|---|---|---|---|
+| 018 | [Check the release tag against the package version before publishing](plans/018-publish-tag-version-check/plan.md) | draft | — | — |
 | 011 | [Ship multiple templates: python-package, bash, and python-workspace](plans/011-multiple-templates/plan.md) | draft | — | — |
 | 009 | [Offer CodeQL default setup on public repos](plans/009-codeql-default-setup/plan.md) | draft | — | — |
 | 017 | [Ship the publishing check as a bundled skill](plans/017-ship-publishing-skill/plan.md) | done | 2026-11-18 13:57 PT | [#76](https://github.com/gitronald/repotemplates/pull/76) |
