@@ -15,6 +15,7 @@ import pytest
 from typer.testing import CliRunner
 
 from repotemplates.cli import app
+from repotemplates.links.machine import Machine
 from repotemplates.manifest import DirSource, Manifest, fingerprint
 
 # The make_repo fixture's type
@@ -125,6 +126,49 @@ def make_repo(tmp_path: Path) -> Callable[..., Path]:
         return repo
 
     return _make
+
+
+# The links tests: a scratch directory stands in for each mount, and HOME and
+# XDG_CONFIG_HOME point into tmp_path, so nothing reads a real synced folder.
+
+DRIVE = "Example Team Drive"
+LINK_RECORD = f"""\
+[[link]]
+path = "data/external"
+kind = "shared-drive"
+drive = "{DRIVE}"
+folder = "Data"
+expect = ["README.md"]
+"""
+
+
+@pytest.fixture
+def machine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Machine:
+    """A WSL machine whose home, config, and drive mounts are under tmp_path."""
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    (tmp_path / "mnt").mkdir()
+    return Machine(
+        home=home, config_home=tmp_path / "xdg", mnt_root=tmp_path / "mnt", wsl=True
+    )
+
+
+def drive_mount(machine: Machine, letter: str = "g", folder: str = "Data") -> Path:
+    """A Drive mount holding the shared drive; returns the drive's folder."""
+    drive = machine.mnt_root / letter / "Shared drives" / DRIVE
+    write(drive / folder, "README.md", "read me\n")
+    return drive
+
+
+@pytest.fixture
+def linked_repo(tmp_path: Path) -> Path:
+    """A git repo recording one shared-drive link, with its ignore line."""
+    repo = tmp_path / "repos" / "demo"
+    repo.mkdir(parents=True)
+    write(repo, ".links.toml", LINK_RECORD)
+    return git_init(repo, ignore="/data/external\n")
 
 
 def add_worktree(repo: Path, *paths: str) -> Path:
