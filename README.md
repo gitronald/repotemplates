@@ -102,6 +102,8 @@ uv tool install repotemplates   # or run it once: uvx repotemplates check
 | `repotemplates check [repo]` | Compare a repo, or every clone under `--repos-dir`, with the template (read-only) |
 | `repotemplates upgrade [repo]` | Apply the mechanical part of a template upgrade |
 | `repotemplates stamp [repo]` | Write the template stamp, the last step of an upgrade |
+| `repotemplates links check [repo]` | Report a repo's links into cloud-synced folders (read-only) |
+| `repotemplates links create [repo]` | Make a repo's missing links into cloud-synced folders, then check them |
 | `repotemplates skill [name]` | Print a bundled skill's instructions |
 | `repotemplates install` | Write the skill stubs Claude Code and Codex read |
 | `repotemplates path template\|scripts` | Print the directory of the template or scripts this release ships |
@@ -254,13 +256,135 @@ while `check` still reports anything but the stamp behind, unless `--force`.
 Like `upgrade`, it also refuses a repo stamped newer than the tool and a
 prerelease of the tool.
 
+## Linking synced folders
+
+Some repos keep data out of git in a cloud-synced folder (a Google Drive shared
+drive, a Drive folder shared with you, a Dropbox folder) and reach it through a
+gitignored symlink. `repotemplates links` makes that link in each checkout, on
+each machine, from a record the repo commits, so no README has to carry one
+person's mount path:
+
+```bash
+uvx repotemplates links create   # make the missing links, then check them
+uvx repotemplates links check    # report them (read-only)
+```
+
+Both read only the record, so they work in any repo, scaffolded from the
+template or not, Python or not. A repo with no record has nothing to link, and
+the template does not ship one.
+
+### The record
+
+`.links.toml` at the repo root, one `[[link]]` per link, naming each folder the
+way its drive names it:
+
+```toml
+[[link]]
+path = "data/external"             # where the link goes, relative to the repo root
+kind = "shared-drive"              # shared-drive | drive-folder | dropbox
+drive = "Example Team Drive"       # shared-drive: the drive's name
+folder = "Data"                    # the path below the drive, folder, or Dropbox root
+required = true                    # the default; false lets check pass without it
+expect = ["README.md"]             # paths that must exist through the link
+```
+
+| Kind | Records |
+|---|---|
+| `shared-drive` | `drive`, the shared drive's name, and `folder` below it (empty for the drive itself) |
+| `drive-folder` | `id` and `name`, a Drive folder's id and name, and `folder` below it |
+| `dropbox` | `folder`, the path below the Dropbox folder |
+
+A record never holds an absolute path, a drive letter, or a home directory
+(`~`, `$HOME`, `%USERPROFILE%`): the command refuses one and names the field.
+`expect` guards against a link that looks right and is not, since an empty or
+mistaken target would make every later step pass on nothing.
+
+The link's path must be gitignored, with a line such as `/data/external`:
+anchored, and with no trailing slash, because git sees a symlink as a file and
+`data/external/` does not match it. A record names a drive or folder, which a
+public repo shows to everyone.
+
+### Finding the folder
+
+For each link, `create` takes the first of these that gives a folder that
+exists:
+
+1. **Another checkout of the repo.** In a worktree, the main checkout's link,
+   whose target is reused
+2. **Your setting**, `repotemplates/links.toml` under `$XDG_CONFIG_HOME` (or
+   `~/.config`, on every platform), which maps each drive or folder to where it
+   is on this machine:
+
+   ```toml
+   [shared-drive]
+   "Example Team Drive" = "/path/to/Shared drives/Example Team Drive"
+
+   [drive-folder]
+   "folder-id" = "/path/to/the/folder"
+
+   [dropbox]
+   root = "/path/to/Dropbox"
+
+   [dropbox.folders]                # a recorded folder you keep somewhere else
+   "Team/Data" = "/path/to/it"
+   ```
+3. **Detection** of the sync clients' usual folders: under WSL, each mounted
+   Windows drive with `Shared drives` or `My Drive` at its root; on macOS,
+   `~/Library/CloudStorage/GoogleDrive-*` and the older `~/Google Drive`; for
+   Dropbox, the folders its own `info.json` names. A `drive-folder` link is not
+   detected: it resolves through another checkout, the setting, or asking
+4. **Asking**, on a terminal, and saving the answer to the setting, so each
+   machine is asked once and not once per checkout
+
+More than one match (two accounts mounted, each with the drive) is listed and
+asked about, never guessed. Without a terminal, a link that reaches step 4
+is left `unresolved`, and the report names the command to run in a terminal.
+`--target LINK=FOLDER` gives the folder instead, and saves its root to the
+setting. On Linux, which has no Drive client, a Drive link resolves through the
+setting, another checkout, or asking. Native Windows is not supported, since a
+symlink there needs a privilege most accounts lack.
+
+### What it reports
+
+Each link gets a state:
+
+| State | Meaning |
+|---|---|
+| `ok` | a link whose target holds something, and every `expect` path |
+| `missing` | nothing at the path |
+| `mount-down` | the target's mount is not there: a Drive mount with neither `Shared drives` nor `My Drive`, an empty folder where a mount was, or a mount that answers with an error |
+| `target-missing` | the mount answers, and the path under it does not exist |
+| `tilde` | the link's target has a `~` that was never expanded |
+| `not-a-directory`, `empty`, `expect-failed` | the target is a file, holds nothing, or lacks an `expect` path |
+| `real-directory`, `file`, `parent-link` | something else is in the way: a directory, a file, or a link above the path |
+
+It also reports whether git ignores the path (`ignored`, `not ignored`,
+`tracked`, or `no git`); a link counts as `ok` only when it is ignored or there
+is no git. `create` adds an action: `created`, `repointed`, `kept`, `blocked`,
+`unresolved`, or `failed`.
+
+`create` makes links and nothing else. It never moves or deletes what is in the
+way and never writes inside a synced folder; a path that git does not ignore
+stops its link, with the ignore line to add. A link that points somewhere else
+is left and reported, and replaced only with `--repoint`. `check --worktrees`
+reports every checkout of the repo, each against its own record.
+
+Both exit 0 when every required link is `ok`, 1 when one is not, and 2 on a
+usage error or a record (or, for `create`, a setting) that cannot be used.
+`--json` prints an object, or an array for `check --worktrees`. A repo's tests
+or setup can call `links check` to name a missing link and the command that
+makes it, in place of failing on a missing path.
+
 ## Skills
 
-The package ships three Claude Code and Codex skills: `install-template`
+The package ships four Claude Code and Codex skills: `install-template`
 (scaffold a repo, or upgrade one to the template), `install-renovatabot`
-(enroll a repo in the self-hosted Renovate), and `check-publishing` (establish
+(enroll a repo in the self-hosted Renovate), `check-publishing` (establish
 whether a scaffolded repo actually publishes to PyPI, since `publish.yml` is off
-until `PUBLISH_ENABLED` is `true`). Install them once:
+until `PUBLISH_ENABLED` is `true`), and `setup-links` (make, check, or repair a
+repo's links into synced folders, and handle what needs a person: two matching
+folders, something in the way, a folder that does not exist yet). Install them
+once:
 
 ```bash
 repotemplates install            # stubs under ~/.claude/skills and ~/.agents/skills
@@ -273,6 +397,12 @@ always come from the installed release, and so does the template they apply:
 `repotemplates path template` prints the directory the release ships.
 `install --local` writes the stubs into the enclosing repo instead, calling
 `uv run repotemplates`.
+
+The first three skills act on other repos, so a global install suits them.
+`setup-links` acts on the repo it is run in, so a repo that records links can
+carry its stub with `repotemplates install --local`. Either mode writes every
+skill's stub, and a local stub needs `repotemplates` in that repo's
+environment (its dev group) for `uv run` to find it.
 
 ## Developing repotemplates
 

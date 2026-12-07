@@ -54,10 +54,11 @@ machine-wide.
 ## Running uv in this repo
 
 The root `pyproject.toml` is the `repotemplates` package: the typer CLI under
-`src/repotemplates/` (`check`, `upgrade`, `stamp`, `init`, `path`, `version`, plus `skill` and
-`install` from pkgskills), with `template/` and the two scaffold scripts shipped inside
-the wheel as package data. The `install-template`, `install-renovatabot`, and
-`check-publishing` skill bodies live in `src/repotemplates/prompts/`, not
+`src/repotemplates/` (`check`, `upgrade`, `stamp`, `init`, `path`, `version`, the
+`links` group from `src/repotemplates/links/`, plus `skill` and `install` from
+pkgskills), with `template/` and the two scaffold scripts shipped inside
+the wheel as package data. The `install-template`, `install-renovatabot`,
+`check-publishing`, and `setup-links` skill bodies live in `src/repotemplates/prompts/`, not
 `.claude/skills/`, and each is registered in `src/repotemplates/host.py`; a body
 names the template as `{cli} path template`, never a checkout path, because it
 is printed from an installed release. `test-init` stays in `.claude/skills/`,

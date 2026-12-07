@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A `links` command group that makes a repo's gitignored symlinks into
+  cloud-synced folders from a committed `.links.toml`, which names each folder
+  the way its drive names it (a Google Drive shared drive, a shared Drive
+  folder, or a Dropbox folder) and never holds a machine's path.
+  `repotemplates links create` finds each folder through another checkout's
+  link, the user's setting (`repotemplates/links.toml` under
+  `$XDG_CONFIG_HOME`), the sync clients' usual folders, or by asking on a
+  terminal, which saves the answer. It lists more than one match rather than
+  guessing, never moves, deletes, or writes inside a synced folder, stops a
+  link whose path git does not ignore, and repoints a link only with
+  `--repoint`. `repotemplates links check` reports each link (a dropped mount
+  apart from a wrong path, a `~` never expanded, an empty target, a missing
+  `expect` path, something in the way), and `--worktrees` covers every
+  checkout. Both take `--json` and exit 1 when a required link is not `ok`. A
+  repo with no record is untouched, and the template does not gain one.
+- A `setup-links` skill, printed by `repotemplates skill setup-links`, which
+  runs those commands and handles what needs a person: two matching folders,
+  something in the way, a folder that does not exist yet. It acts on the repo
+  it is run in, so a repo that records links installs it with
+  `repotemplates install --local`.
+
 ### Changed
 
 - The `install-template` skill description is shorter (344 characters, from 499).
