@@ -1,7 +1,7 @@
 ---
 id: 19
 slug: links-command
-status: active
+status: implemented
 branch: feature/019-links-command
 created: 2026-12-07T13:19:11-08:00
 concluded:
@@ -208,6 +208,7 @@ resolves through the user's setting or not at all.
   - Dropbox: detection found the Dropbox folder through the Windows copy of its config, and create made the link; check then reported ok
   - A shared drive: two Windows drives are Drive mounts for two accounts, and both are members of the drive, so detection found two matches. With no terminal, create left the link unresolved, listed both, and named the two ways to choose. So detection alone does not settle a shared drive on a machine with two accounts that share it; the first run asks once and the answer is saved
   - Still not verified: macOS, a real dropped mount (the mount was back up by this run), the drive-folder kind, and the prompt in a real terminal
+- **2026-12-07T13:48:37-08:00** — Implemented: 10 commits ahead of `dev`.
 
 ## Handoff
 
