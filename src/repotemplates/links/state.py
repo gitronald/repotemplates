@@ -221,11 +221,9 @@ def git_state(root: Path, link: Link, in_git: bool) -> str:
         return "tracked"
     # check-ignore answers for an absent path, and treats a symlink as a file
     ignored = _git(root, "check-ignore", "-q", "--", link.path)
-    return (
-        "ignored"
-        if ignored is not None and ignored.returncode == 0
-        else ("not ignored")
-    )
+    if ignored is not None and ignored.returncode == 0:
+        return "ignored"
+    return "not ignored"
 
 
 def checkouts(root: Path) -> list[Path]:

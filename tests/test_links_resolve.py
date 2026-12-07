@@ -312,6 +312,23 @@ def test_another_checkout_comes_first(machine: Machine, tmp_path: Path) -> None:
     assert res.chosen.target == elsewhere
 
 
+def test_another_checkout_comes_before_the_setting(
+    machine: Machine, tmp_path: Path
+) -> None:
+    mine = tmp_path / "mine"
+    write(mine / "Data", "README.md", "x")
+    save_root(load_setting(machine.setting_path), SHARED, mine)
+    elsewhere = tmp_path / "copy" / "Data"
+    elsewhere.mkdir(parents=True)
+    main = tmp_path / "main"
+    link_to(main, elsewhere)
+    res = run(SHARED, machine, others=[main])
+    assert res.chosen is not None and res.chosen.source == "checkout"
+    assert res.chosen.target == elsewhere
+    # With no other checkout, the setting gives its own folder
+    assert target(run(SHARED, machine)) == mine / "Data"
+
+
 def test_a_broken_checkout_link_is_passed_over(
     machine: Machine, tmp_path: Path
 ) -> None:
