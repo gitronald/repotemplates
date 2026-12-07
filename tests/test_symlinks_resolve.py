@@ -136,6 +136,17 @@ def test_save_keeps_other_entries_and_dropbox_folders(machine: Machine) -> None:
     assert again.folder(BOX) == "/srv/td"
 
 
+def test_a_root_that_is_not_utf8_is_refused_and_not_kept(machine: Machine) -> None:
+    setting = load_setting(machine.setting_path)
+    with pytest.raises(SettingError, match="cannot be written"):
+        save_root(setting, SHARED, Path(os.fsdecode(b"/srv/dr\xffive")))
+    assert not machine.setting_path.parent.exists()
+    # The refused root is not carried into the next save
+    save_root(setting, BOX, Path("/srv/box"))
+    again = load_setting(machine.setting_path)
+    assert again.root(BOX) == "/srv/box" and again.root(SHARED) is None
+
+
 @pytest.mark.parametrize(
     ("text", "needle"),
     [

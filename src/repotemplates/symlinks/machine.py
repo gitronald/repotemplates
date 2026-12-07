@@ -218,9 +218,23 @@ def save_root(setting: Setting, symlink: Symlink, root: Path) -> None:
     """Record ``root`` as the symlink's root on this machine, and write the file.
 
     The small TOML is written by hand, and read back before it replaces the
-    file, so a bad write never lands.
+    file, so a bad write never lands. A root that cannot be saved is taken
+    back out of ``setting``, so it does not fail the next save too.
     """
-    setting.tables.setdefault(symlink.kind, {})[symlink.key] = str(root)
+    table = setting.tables.setdefault(symlink.kind, {})
+    before = table.get(symlink.key)
+    table[symlink.key] = str(root)
+    try:
+        _write(setting)
+    except SettingError:
+        if before is None:
+            del table[symlink.key]
+        else:
+            table[symlink.key] = before
+        raise
+
+
+def _write(setting: Setting) -> None:
     text = _render(setting)
     back = _from_data(setting.path, tomllib.loads(text))
     if (_filled(back), back.dropbox_folders) != (
@@ -229,11 +243,14 @@ def save_root(setting: Setting, symlink: Symlink, root: Path) -> None:
     ):
         raise SettingError(f"{setting.path}: the setting would not read back")
     try:
+        # Encoded before anything is written: a folder name that is not UTF-8
+        # cannot be saved, and must not leave a directory or a temporary file
+        data = text.encode("utf-8")
         setting.path.parent.mkdir(parents=True, exist_ok=True)
         tmp = setting.path.with_name(setting.path.name + ".tmp")
-        tmp.write_text(text, encoding="utf-8")
+        tmp.write_bytes(data)
         tmp.replace(setting.path)
-    except OSError as exc:
+    except (OSError, UnicodeEncodeError) as exc:
         raise SettingError(f"{setting.path}: cannot be written: {exc}") from exc
 
 
