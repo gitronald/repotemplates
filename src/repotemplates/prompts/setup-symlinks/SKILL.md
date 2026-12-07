@@ -40,7 +40,7 @@ What each state means, and what to do:
 | `ok` | the target holds something, and every `expect` path | nothing |
 | `missing` | no symlink yet | `{cli} symlink create` |
 | `mount-down` | the drive is not mounted: the sync client is stopped, signed out, or dropped the mount | ask the person to start or restart the client, then check again. Do not repoint |
-| `target-missing` | the mount answers, and the folder is not under it: renamed, moved, or not shared with this person | ask; repoint once they name the right folder |
+| `target-missing` | the mount answers, and the folder is not under it: renamed, moved, or not shared with this person. Or the symlink loops back on itself | ask; repoint once they name the right folder |
 | `tilde` | a hand-made symlink with a `~` that was never expanded | `{cli} symlink create --repoint` |
 | `empty`, `expect-failed` | the folder exists and lacks what the record expects: the wrong folder, or not synced yet | ask before repointing |
 | `not-a-directory` | the symlink points to a file | ask |
@@ -76,8 +76,8 @@ A session has no terminal, so the command cannot ask, and an `unresolved` row sa
   create again
 
 `--target PATH=FOLDER` points the symlink recorded at PATH to FOLDER (an absolute path),
-and saves the root above it to the user's setting, so the next checkout on this machine
-needs no answer. It is repeatable, one per symlink:
+and, when it makes or repoints the symlink, saves the root above it to the user's
+setting, so the next checkout on this machine needs no answer. It is repeatable, one per symlink:
 
 ```bash
 {cli} symlink create --target "data/external=/path/the/person/gave"

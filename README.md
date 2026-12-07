@@ -269,7 +269,7 @@ uvx repotemplates symlink create   # make the missing symlinks, then check them
 uvx repotemplates symlink check    # report them (read-only)
 ```
 
-Both read only the record, so they work in any repo, scaffolded from the
+The record is all they need from a repo, so they work in any repo, scaffolded from the
 template or not, Python or not. A repo with no record has nothing to link, and
 the template does not ship one.
 
@@ -340,7 +340,8 @@ More than one match (two accounts mounted, each with the drive) is listed and
 asked about, never guessed. Without a terminal, a symlink that reaches step 4
 is left `unresolved`, and the report names the command to run in a terminal.
 `--target PATH=FOLDER` gives the folder for the symlink recorded at PATH
-instead, and saves its root to the setting. On Linux, which has no Drive
+instead, and saves its root to the setting when it makes or repoints the
+symlink. On Linux, which has no Drive
 client, a Drive symlink resolves through the setting, another checkout, or
 asking. Native Windows is not supported, since a symlink there needs a
 privilege most accounts lack.
@@ -354,7 +355,7 @@ Each symlink gets a state:
 | `ok` | a symlink whose target holds something, and every `expect` path |
 | `missing` | nothing at the path |
 | `mount-down` | the target's mount is not there: a Drive mount with neither `Shared drives` nor `My Drive`, an empty folder where a mount was, or a mount that answers with an error |
-| `target-missing` | the mount answers, and the path under it does not exist |
+| `target-missing` | the mount answers, and the path under it does not exist; or the symlink loops back on itself |
 | `tilde` | the symlink's target has a `~` that was never expanded |
 | `not-a-directory`, `empty`, `expect-failed` | the target is a file, holds nothing, or lacks an `expect` path |
 | `real-directory`, `file`, `parent-link` | something else is in the way: a directory, a file, or a symlink above the path |
@@ -364,7 +365,8 @@ It also reports whether git ignores the path (`ignored`, `not ignored`,
 is no git. `create` adds an action: `created`, `repointed`, `kept`, `blocked`,
 `unresolved`, or `failed`.
 
-`create` makes symlinks and nothing else. It never moves or deletes what is in the
+`create` writes the symlinks, the directories they sit in, and your setting,
+and nothing else. It never moves or deletes what is in the
 way and never writes inside a synced folder; a path that git does not ignore
 stops its symlink, with the ignore line to add. A symlink that points somewhere else
 is left and reported, and replaced only with `--repoint`. `check --worktrees`
