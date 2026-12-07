@@ -1,4 +1,4 @@
-"""``links check`` and ``links create`` on scratch repos, through the CLI.
+"""``symlink check`` and ``symlink create`` on scratch repos, through the CLI.
 
 A scratch directory stands in for each mount, the machine is built over
 tmp_path, and no test reads a real synced folder.
@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 from conftest import (
     DRIVE,
-    LINK_RECORD,
+    SYMLINK_RECORD,
     add_worktree,
     drive_mount,
     git_init,
@@ -26,9 +26,9 @@ from typer.testing import CliRunner
 
 from repotemplates.cli import app
 from repotemplates.symlinks.machine import Machine, load_setting, save_root
-from repotemplates.symlinks.record import Link
+from repotemplates.symlinks.record import Symlink
 
-SHARED = Link(path="data/external", kind="shared-drive", folder="Data", drive=DRIVE)
+SHARED = Symlink(path="data/external", kind="shared-drive", folder="Data", drive=DRIVE)
 
 
 @pytest.fixture
@@ -46,10 +46,10 @@ def as_json(*argv: str) -> tuple[int, dict[str, object]]:
     return code, json.loads(out)
 
 
-def link_of(report: dict[str, object]) -> dict[str, object]:
-    links = report["links"]
-    assert isinstance(links, list)
-    first = links[0]
+def symlink_of(report: dict[str, object]) -> dict[str, object]:
+    symlinks = report["symlinks"]
+    assert isinstance(symlinks, list)
+    first = symlinks[0]
     assert isinstance(first, dict)
     return first
 
@@ -57,133 +57,134 @@ def link_of(report: dict[str, object]) -> dict[str, object]:
 def test_no_record_has_nothing_to_link(tmp_path: Path, cli_machine: Machine) -> None:
     repo = git_init(tmp_path / "plain")
     for command in ("check", "create"):
-        code, out = run_cli("links", command, str(repo))
-        assert code == 0 and "nothing to link: no .links.toml" in out
+        code, out = run_cli("symlink", command, str(repo))
+        assert code == 0 and "nothing to link: no .symlinks.toml" in out
     assert list(repo.iterdir()) == [repo / ".git"]
 
 
-def test_check_names_a_missing_link_and_the_fix(linked_repo: Path) -> None:
-    code, out = run_cli("links", "check", str(linked_repo))
+def test_check_names_a_missing_link_and_the_fix(symlink_repo: Path) -> None:
+    code, out = run_cli("symlink", "check", str(symlink_repo))
     assert code == 1
     assert "data/external  missing  ignored" in out
     assert (
-        f"make the missing links with: repotemplates links create {linked_repo}" in out
+        f"make the missing symlinks with: repotemplates symlink create {symlink_repo}"
+        in out
     )
 
 
-def test_an_optional_link_may_be_missing(linked_repo: Path) -> None:
-    write(linked_repo, ".links.toml", LINK_RECORD + "required = false\n")
-    code, out = run_cli("links", "check", str(linked_repo))
+def test_an_optional_link_may_be_missing(symlink_repo: Path) -> None:
+    write(symlink_repo, ".symlinks.toml", SYMLINK_RECORD + "required = false\n")
+    code, out = run_cli("symlink", "check", str(symlink_repo))
     assert code == 0 and "data/external (optional)" in out
 
 
 def test_create_through_the_setting_then_check(
-    linked_repo: Path, cli_machine: Machine, tmp_path: Path
+    symlink_repo: Path, cli_machine: Machine, tmp_path: Path
 ) -> None:
     drive = tmp_path / "drives" / DRIVE
     write(drive / "Data", "README.md", "read me\n")
     save_root(load_setting(cli_machine.setting_path), SHARED, drive)
     before = tree(drive)
 
-    code, report = as_json("links", "create", str(linked_repo))
+    code, report = as_json("symlink", "create", str(symlink_repo))
     assert code == 0 and report["ok"] is True
-    link = link_of(report)
-    assert (link["action"], link["source"], link["state"]) == (
+    symlink = symlink_of(report)
+    assert (symlink["action"], symlink["source"], symlink["state"]) == (
         "created",
         "setting",
         "ok",
     )
-    assert os.readlink(linked_repo / "data/external") == str(drive / "Data")
+    assert os.readlink(symlink_repo / "data/external") == str(drive / "Data")
     assert tree(drive) == before  # nothing written inside the synced folder
 
-    code, out = run_cli("links", "check", str(linked_repo))
+    code, out = run_cli("symlink", "check", str(symlink_repo))
     assert code == 0 and "data/external  ok" in out
-    # Run again: the link is already right
-    code, report = as_json("links", "create", str(linked_repo))
-    assert code == 0 and link_of(report)["action"] == "kept"
+    # Run again: the symlink is already right
+    code, report = as_json("symlink", "create", str(symlink_repo))
+    assert code == 0 and symlink_of(report)["action"] == "kept"
 
 
-def test_create_through_detection(linked_repo: Path, cli_machine: Machine) -> None:
+def test_create_through_detection(symlink_repo: Path, cli_machine: Machine) -> None:
     drive = drive_mount(cli_machine)
-    code, out = run_cli("links", "create", str(linked_repo))
+    code, out = run_cli("symlink", "create", str(symlink_repo))
     assert code == 0, out
     assert "created" in out and f"found at {drive}" in out
 
 
 def test_a_link_elsewhere_is_repointed_only_on_request(
-    linked_repo: Path, cli_machine: Machine, tmp_path: Path
+    symlink_repo: Path, cli_machine: Machine, tmp_path: Path
 ) -> None:
     drive = drive_mount(cli_machine)
     old = tmp_path / "old"
     write(old, "README.md", "x")
-    (linked_repo / "data").mkdir()
-    os.symlink(old, linked_repo / "data/external")
+    (symlink_repo / "data").mkdir()
+    os.symlink(old, symlink_repo / "data/external")
 
-    code, report = as_json("links", "create", str(linked_repo))
-    link = link_of(report)
-    assert code == 0 and link["action"] == "kept"
-    assert "pass --repoint" in str(link["detail"])
-    assert os.readlink(linked_repo / "data/external") == str(old)
+    code, report = as_json("symlink", "create", str(symlink_repo))
+    symlink = symlink_of(report)
+    assert code == 0 and symlink["action"] == "kept"
+    assert "pass --repoint" in str(symlink["detail"])
+    assert os.readlink(symlink_repo / "data/external") == str(old)
 
-    code, report = as_json("links", "create", str(linked_repo), "--repoint")
-    assert code == 0 and link_of(report)["action"] == "repointed"
-    assert os.readlink(linked_repo / "data/external") == str(drive / "Data")
+    code, report = as_json("symlink", "create", str(symlink_repo), "--repoint")
+    assert code == 0 and symlink_of(report)["action"] == "repointed"
+    assert os.readlink(symlink_repo / "data/external") == str(drive / "Data")
     assert (old / "README.md").is_file()
 
 
 def test_a_real_directory_stops_the_link(
-    linked_repo: Path, cli_machine: Machine
+    symlink_repo: Path, cli_machine: Machine
 ) -> None:
     drive_mount(cli_machine)
-    write(linked_repo, "data/external/mine.csv", "a,b\n")
-    code, report = as_json("links", "create", str(linked_repo), "--repoint")
-    link = link_of(report)
+    write(symlink_repo, "data/external/mine.csv", "a,b\n")
+    code, report = as_json("symlink", "create", str(symlink_repo), "--repoint")
+    symlink = symlink_of(report)
     assert code == 1
-    assert (link["state"], link["action"]) == ("real-directory", "blocked")
-    assert "never moved or deleted" in str(link["detail"])
-    assert (linked_repo / "data/external/mine.csv").read_text() == "a,b\n"
-    assert not (linked_repo / "data/external").is_symlink()
+    assert (symlink["state"], symlink["action"]) == ("real-directory", "blocked")
+    assert "never moved or deleted" in str(symlink["detail"])
+    assert (symlink_repo / "data/external/mine.csv").read_text() == "a,b\n"
+    assert not (symlink_repo / "data/external").is_symlink()
 
 
 def test_a_path_git_does_not_ignore_stops_the_link(
-    linked_repo: Path, cli_machine: Machine
+    symlink_repo: Path, cli_machine: Machine
 ) -> None:
     drive_mount(cli_machine)
-    write(linked_repo, ".gitignore", "data/external/\n")
-    code, out = run_cli("links", "create", str(linked_repo))
+    write(symlink_repo, ".gitignore", "data/external/\n")
+    code, out = run_cli("symlink", "create", str(symlink_repo))
     assert code == 1
     assert (
         "blocked" in out and "not gitignored: add /data/external to .gitignore" in out
     )
-    assert not os.path.lexists(linked_repo / "data/external")
+    assert not os.path.lexists(symlink_repo / "data/external")
 
 
 def test_without_a_terminal_an_unfound_link_names_the_command(
-    linked_repo: Path, cli_machine: Machine
+    symlink_repo: Path, cli_machine: Machine
 ) -> None:
-    code, report = as_json("links", "create", str(linked_repo))
-    link = link_of(report)
-    assert code == 1 and link["action"] == "unresolved"
-    detail = str(link["detail"])
-    assert f"run repotemplates links create {linked_repo} in a terminal" in detail
-    assert "--target data/external=PATH" in detail
+    code, report = as_json("symlink", "create", str(symlink_repo))
+    symlink = symlink_of(report)
+    assert code == 1 and symlink["action"] == "unresolved"
+    detail = str(symlink["detail"])
+    assert f"run repotemplates symlink create {symlink_repo} in a terminal" in detail
+    assert "--target data/external=FOLDER" in detail
 
 
 def test_two_matches_without_a_terminal_are_listed(
-    linked_repo: Path, cli_machine: Machine
+    symlink_repo: Path, cli_machine: Machine
 ) -> None:
     g = drive_mount(cli_machine, "x")
     h = drive_mount(cli_machine, "y")
-    code, out = run_cli("links", "create", str(linked_repo))
+    code, out = run_cli("symlink", "create", str(symlink_repo))
     assert code == 1 and "unresolved" in out
     assert (
         "2 folders match" in out and str(g / "Data") in out and str(h / "Data") in out
     )
-    assert not os.path.lexists(linked_repo / "data/external")
+    assert not os.path.lexists(symlink_repo / "data/external")
 
 
 def test_a_terminal_is_asked_and_the_answer_saved(
-    linked_repo: Path,
+    symlink_repo: Path,
     machine: Machine,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -192,22 +193,26 @@ def test_a_terminal_is_asked_and_the_answer_saved(
     tty = replace(machine, interactive=True)
     monkeypatch.setattr("repotemplates.cli.current_machine", lambda: tty)
     result = CliRunner().invoke(
-        app, ["links", "create", str(linked_repo), "--json"], input="2\n"
+        app, ["symlink", "create", str(symlink_repo), "--json"], input="2\n"
     )
     assert result.exit_code == 0, result.output
-    assert os.readlink(linked_repo / "data/external") == str(h / "Data")
+    assert os.readlink(symlink_repo / "data/external") == str(h / "Data")
     assert load_setting(machine.setting_path).root(SHARED) == str(h)
 
 
 def test_target_option_links_and_saves(
-    linked_repo: Path, cli_machine: Machine, tmp_path: Path
+    symlink_repo: Path, cli_machine: Machine, tmp_path: Path
 ) -> None:
     drive = tmp_path / "given" / DRIVE
     write(drive / "Data", "README.md", "x")
     code, report = as_json(
-        "links", "create", str(linked_repo), "--target", f"data/external={drive}/Data"
+        "symlink",
+        "create",
+        str(symlink_repo),
+        "--target",
+        f"data/external={drive}/Data",
     )
-    assert code == 0 and link_of(report)["source"] == "given"
+    assert code == 0 and symlink_of(report)["source"] == "given"
     assert load_setting(cli_machine.setting_path).root(SHARED) == str(drive)
 
 
@@ -216,78 +221,80 @@ def test_target_option_links_and_saves(
     ["data/external", "data/external=relative", "data/external=/no/such/folder"],
 )
 def test_bad_target_values_exit_2(
-    linked_repo: Path, cli_machine: Machine, value: str
+    symlink_repo: Path, cli_machine: Machine, value: str
 ) -> None:
-    assert run_cli("links", "create", str(linked_repo), "--target", value)[0] == 2
+    assert run_cli("symlink", "create", str(symlink_repo), "--target", value)[0] == 2
 
 
 def test_a_target_for_an_unrecorded_link_exits_2(
-    linked_repo: Path, cli_machine: Machine, tmp_path: Path
+    symlink_repo: Path, cli_machine: Machine, tmp_path: Path
 ) -> None:
     code, out = run_cli(
-        "links", "create", str(linked_repo), "--target", f"other={tmp_path}"
+        "symlink", "create", str(symlink_repo), "--target", f"other={tmp_path}"
     )
-    assert code == 2 and "records no link there" in out
+    assert code == 2 and "records no symlink there" in out
 
 
 def test_a_record_with_a_machine_path_exits_2(
-    linked_repo: Path, cli_machine: Machine
+    symlink_repo: Path, cli_machine: Machine
 ) -> None:
     write(
-        linked_repo,
-        ".links.toml",
-        LINK_RECORD.replace('"Data"', '"/mnt/x/Shared drives/Example Team Drive/Data"'),
+        symlink_repo,
+        ".symlinks.toml",
+        SYMLINK_RECORD.replace(
+            '"Data"', '"/mnt/x/Shared drives/Example Team Drive/Data"'
+        ),
     )
     for command in ("check", "create"):
-        code, out = run_cli("links", command, str(linked_repo))
+        code, out = run_cli("symlink", command, str(symlink_repo))
         assert code == 2
-        assert 'link 1 (data/external): folder "/mnt/x/' in out
+        assert 'symlink 1 (data/external): folder "/mnt/x/' in out
         assert "is an absolute path" in out
 
 
-def test_a_bad_setting_exits_2(linked_repo: Path, cli_machine: Machine) -> None:
-    write(cli_machine.setting_path.parent, "links.toml", "[nope]\n")
-    code, out = run_cli("links", "create", str(linked_repo))
+def test_a_bad_setting_exits_2(symlink_repo: Path, cli_machine: Machine) -> None:
+    write(cli_machine.setting_path.parent, "symlinks.toml", "[nope]\n")
+    code, out = run_cli("symlink", "create", str(symlink_repo))
     assert code == 2 and "nope is not one of" in out
 
 
-def test_runs_from_a_subdirectory(linked_repo: Path, cli_machine: Machine) -> None:
+def test_runs_from_a_subdirectory(symlink_repo: Path, cli_machine: Machine) -> None:
     drive_mount(cli_machine)
-    (linked_repo / "src").mkdir()
-    assert run_cli("links", "create", str(linked_repo / "src"))[0] == 0
-    assert (linked_repo / "data/external").is_symlink()
+    (symlink_repo / "src").mkdir()
+    assert run_cli("symlink", "create", str(symlink_repo / "src"))[0] == 0
+    assert (symlink_repo / "data/external").is_symlink()
 
 
-def test_a_tilde_directory_is_noted(linked_repo: Path) -> None:
-    (linked_repo / "~" / "Example Team Drive").mkdir(parents=True)
-    _, out = run_cli("links", "check", str(linked_repo))
+def test_a_tilde_directory_is_noted(symlink_repo: Path) -> None:
+    (symlink_repo / "~" / "Example Team Drive").mkdir(parents=True)
+    _, out = run_cli("symlink", "check", str(symlink_repo))
     assert "note: ~ exists: a path with a ~ that was never expanded made it" in out
 
 
-def test_worktrees(linked_repo: Path, cli_machine: Machine) -> None:
+def test_worktrees(symlink_repo: Path, cli_machine: Machine) -> None:
     drive = drive_mount(cli_machine)
-    assert run_cli("links", "create", str(linked_repo))[0] == 0
-    wt = add_worktree(linked_repo, ".links.toml", ".gitignore")
+    assert run_cli("symlink", "create", str(symlink_repo))[0] == 0
+    wt = add_worktree(symlink_repo, ".symlinks.toml", ".gitignore")
 
-    code, out = run_cli("links", "check", str(linked_repo), "--worktrees", "--json")
+    code, out = run_cli("symlink", "check", str(symlink_repo), "--worktrees", "--json")
     reports = json.loads(out)
     assert code == 1
     assert [(r["path"], r["ok"]) for r in reports] == [
-        (str(linked_repo), True),
+        (str(symlink_repo), True),
         (str(wt), False),
     ]
-    assert reports[1]["links"][0]["state"] == "missing"
+    assert reports[1]["symlinks"][0]["state"] == "missing"
 
-    # The worktree takes the main checkout's link, with no mount to detect
+    # The worktree takes the main checkout's symlink, with no mount to detect
     os.rename(drive.parents[1], drive.parents[2] / "moved")
     moved = drive.parents[2] / "moved" / "Shared drives" / DRIVE / "Data"
-    os.symlink(moved, linked_repo / "data" / "new")
-    os.replace(linked_repo / "data" / "new", linked_repo / "data/external")
-    code, report = as_json("links", "create", str(wt))
+    os.symlink(moved, symlink_repo / "data" / "new")
+    os.replace(symlink_repo / "data" / "new", symlink_repo / "data/external")
+    code, report = as_json("symlink", "create", str(wt))
     assert code == 0, report
-    link = link_of(report)
-    assert (link["source"], link["target"]) == ("checkout", str(moved))
-    assert run_cli("links", "check", str(wt), "--worktrees")[0] == 0
+    symlink = symlink_of(report)
+    assert (symlink["source"], symlink["target"]) == ("checkout", str(moved))
+    assert run_cli("symlink", "check", str(wt), "--worktrees")[0] == 0
 
 
 def test_a_checkout_without_git_skips_the_ignore_check(
@@ -295,24 +302,24 @@ def test_a_checkout_without_git_skips_the_ignore_check(
 ) -> None:
     drive_mount(cli_machine)
     repo = tmp_path / "nogit"
-    write(repo, ".links.toml", LINK_RECORD)
-    code, report = as_json("links", "create", str(repo))
-    assert code == 0 and link_of(report)["git"] == "no git"
+    write(repo, ".symlinks.toml", SYMLINK_RECORD)
+    code, report = as_json("symlink", "create", str(repo))
+    assert code == 0 and symlink_of(report)["git"] == "no git"
 
 
-def test_a_tracked_link_is_reported(linked_repo: Path, tmp_path: Path) -> None:
-    (linked_repo / "data").mkdir()
-    os.symlink(tmp_path, linked_repo / "data/external")
-    write(linked_repo, ".gitignore", "")
-    subprocess.run(["git", "add", "data/external"], cwd=linked_repo, check=True)
-    code, out = run_cli("links", "check", str(linked_repo))
+def test_a_tracked_link_is_reported(symlink_repo: Path, tmp_path: Path) -> None:
+    (symlink_repo / "data").mkdir()
+    os.symlink(tmp_path, symlink_repo / "data/external")
+    write(symlink_repo, ".gitignore", "")
+    subprocess.run(["git", "add", "data/external"], cwd=symlink_repo, check=True)
+    code, out = run_cli("symlink", "check", str(symlink_repo))
     assert code == 1 and "tracked in git" in out
     assert "git rm --cached -- data/external" in out
 
 
 @pytest.mark.parametrize(
     "argv",
-    [["links", "check", "does-not-exist"], ["links", "create", "does-not-exist"]],
+    [["symlink", "check", "does-not-exist"], ["symlink", "create", "does-not-exist"]],
 )
-def test_links_usage_errors_exit_2(argv: list[str]) -> None:
+def test_symlinks_usage_errors_exit_2(argv: list[str]) -> None:
     assert run_cli(*argv)[0] == 2

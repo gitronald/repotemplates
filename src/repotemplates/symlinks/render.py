@@ -1,4 +1,4 @@
-"""Plain-text reports for ``links check`` and ``links create``."""
+"""Plain-text reports for ``symlink check`` and ``symlink create``."""
 
 from __future__ import annotations
 
@@ -26,9 +26,9 @@ def render_checkout(report: CheckoutReport, *, create: bool = False) -> str:
         return "\n".join([*head, *lines])
     if not report.record:
         return "\n".join([*head, f"nothing to link: no {RECORD}"])
-    if not report.links:
-        return "\n".join([*head, f"nothing to link: {RECORD} lists no links"])
-    headers = ["link", "state", *(["action"] if create else []), "git", "target"]
+    if not report.symlinks:
+        return "\n".join([*head, f"nothing to link: {RECORD} lists no symlinks"])
+    headers = ["symlink", "state", *(["action"] if create else []), "git", "target"]
     headers.append("detail")
     rows = [
         [
@@ -39,12 +39,12 @@ def render_checkout(report: CheckoutReport, *, create: bool = False) -> str:
             lnk.target or "-",
             "; ".join(lnk.detail),
         ]
-        for lnk in report.links
+        for lnk in report.symlinks
     ]
     tail = [f"note: {note}" for note in report.notes]
-    if not create and any(lnk.state == "missing" for lnk in report.links):
-        command = f"repotemplates links create {shlex.quote(report.path)}"
-        tail.append(f"make the missing links with: {command}")
+    if not create and any(lnk.state == "missing" for lnk in report.symlinks):
+        command = f"repotemplates symlink create {shlex.quote(report.path)}"
+        tail.append(f"make the missing symlinks with: {command}")
     return "\n".join([*head, "", _table(headers, rows), *tail])
 
 

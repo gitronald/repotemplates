@@ -1,4 +1,4 @@
-"""Links: the user's setting, detection, link states, and resolution.
+"""Symlinks: the user's setting, detection, symlink states, and resolution.
 
 Every mount is a directory under tmp_path, and the machine is built over it.
 """
@@ -23,19 +23,19 @@ from repotemplates.symlinks.machine import (
     load_setting,
     save_root,
 )
-from repotemplates.symlinks.record import Link, parse_record
+from repotemplates.symlinks.record import Symlink, parse_record
 from repotemplates.symlinks.resolve import Asker, Resolution, resolve, root_of
-from repotemplates.symlinks.state import git_state, inspect_link
+from repotemplates.symlinks.state import git_state, inspect_symlink
 
-SHARED = Link(
+SHARED = Symlink(
     path="data/external",
     kind="shared-drive",
     folder="Data",
     drive=DRIVE,
     expect=("README.md",),
 )
-BOX = Link(path="data/box", kind="dropbox", folder="Team/Data")
-FOLDER = Link(
+BOX = Symlink(path="data/box", kind="dropbox", folder="Team/Data")
+FOLDER = Symlink(
     path="data/shared", kind="drive-folder", folder_id="1AbCdEf", name="Example Folder"
 )
 
@@ -53,14 +53,14 @@ def answers(*replies: str) -> tuple[Asker, list[str]]:
 
 
 def run(
-    link: Link,
+    symlink: Symlink,
     machine: Machine,
     *,
     others: list[Path] | None = None,
     ask: Asker | None = None,
 ) -> Resolution:
     return resolve(
-        link,
+        symlink,
         others=others or [],
         setting=load_setting(machine.setting_path),
         machine=machine,
@@ -81,12 +81,12 @@ def test_setting_lives_under_xdg_config_home(
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
     assert current_machine().setting_path == (
-        tmp_path / "xdg" / "repotemplates" / "links.toml"
+        tmp_path / "xdg" / "repotemplates" / "symlinks.toml"
     )
     for unset in ("", "relative/dir"):
         monkeypatch.setenv("XDG_CONFIG_HOME", unset)
         assert current_machine().setting_path == (
-            tmp_path / "home" / ".config" / "repotemplates" / "links.toml"
+            tmp_path / "home" / ".config" / "repotemplates" / "symlinks.toml"
         )
 
 
@@ -114,7 +114,7 @@ def test_save_root_writes_toml_that_reads_back(machine: Machine) -> None:
 def test_save_keeps_other_entries_and_dropbox_folders(machine: Machine) -> None:
     write(
         machine.setting_path.parent,
-        "links.toml",
+        "symlinks.toml",
         '[shared-drive]\n"Other Drive" = "/srv/other"\n\n'
         '[dropbox]\nroot = "/srv/box"\n\n[dropbox.folders]\n"Team/Data" = "/srv/td"\n',
     )
@@ -140,7 +140,7 @@ def test_save_keeps_other_entries_and_dropbox_folders(machine: Machine) -> None:
     ],
 )
 def test_bad_setting_is_refused(machine: Machine, text: str, needle: str) -> None:
-    write(machine.setting_path.parent, "links.toml", text)
+    write(machine.setting_path.parent, "symlinks.toml", text)
     with pytest.raises(SettingError, match=needle):
         load_setting(machine.setting_path)
 
@@ -182,7 +182,7 @@ def test_dropbox_roots_from_its_config(machine: Machine) -> None:
     assert dropbox_roots(replace(machine, wsl=False)) == [box]
 
 
-# Link states
+# Symlink states
 
 
 @pytest.fixture
@@ -192,38 +192,38 @@ def repo(tmp_path: Path) -> Path:
     return path
 
 
-def link_to(repo: Path, target: Path | str, at: str = "data/external") -> None:
+def symlink_to(repo: Path, target: Path | str, at: str = "data/external") -> None:
     (repo / at).parent.mkdir(parents=True, exist_ok=True)
     os.symlink(target, repo / at)
 
 
 def test_states_of_a_path(repo: Path, machine: Machine) -> None:
-    assert inspect_link(repo, SHARED).state == "missing"
+    assert inspect_symlink(repo, SHARED).state == "missing"
     drive = drive_mount(machine)
-    link_to(repo, drive / "Data")
-    found = inspect_link(repo, SHARED)
+    symlink_to(repo, drive / "Data")
+    found = inspect_symlink(repo, SHARED)
     assert (found.state, found.target) == ("ok", str(drive / "Data"))
 
 
 def test_real_directory_and_file_are_in_the_way(repo: Path) -> None:
     (repo / "data" / "external").mkdir(parents=True)
-    assert inspect_link(repo, SHARED).state == "real-directory"
+    assert inspect_symlink(repo, SHARED).state == "real-directory"
     write(repo, "data/box", "x")
-    assert inspect_link(repo, BOX).state == "file"
+    assert inspect_symlink(repo, BOX).state == "file"
     write(repo, "data2", "x")
-    assert inspect_link(repo, replace(SHARED, path="data2/x")).state == "file"
+    assert inspect_symlink(repo, replace(SHARED, path="data2/x")).state == "file"
 
 
 def test_parent_link(repo: Path, tmp_path: Path) -> None:
     (tmp_path / "synced").mkdir()
     os.symlink(tmp_path / "synced", repo / "data")
-    found = inspect_link(repo, SHARED)
+    found = inspect_symlink(repo, SHARED)
     assert found.state == "parent-link" and "data is a symlink" in found.detail[0]
 
 
 def test_unexpanded_tilde(repo: Path) -> None:
-    link_to(repo, "~/Example Team Drive/Data")
-    found = inspect_link(repo, SHARED)
+    symlink_to(repo, "~/Example Team Drive/Data")
+    found = inspect_symlink(repo, SHARED)
     assert found.state == "tilde" and "never expanded" in found.detail[0]
 
 
@@ -231,14 +231,14 @@ def test_empty_and_expect_failed_and_not_a_directory(
     repo: Path, tmp_path: Path
 ) -> None:
     (tmp_path / "empty").mkdir()
-    link_to(repo, tmp_path / "empty")
-    assert inspect_link(repo, SHARED).state == "empty"
+    symlink_to(repo, tmp_path / "empty")
+    assert inspect_symlink(repo, SHARED).state == "empty"
     write(tmp_path / "other", "notes.txt", "x")
-    link_to(repo, tmp_path / "other", at="data/b")
-    found = inspect_link(repo, replace(SHARED, path="data/b"))
+    symlink_to(repo, tmp_path / "other", at="data/b")
+    found = inspect_symlink(repo, replace(SHARED, path="data/b"))
     assert (found.state, found.detail) == ("expect-failed", ("lacks README.md",))
-    link_to(repo, tmp_path / "other" / "notes.txt", at="data/c")
-    assert inspect_link(repo, replace(SHARED, path="data/c")).state == (
+    symlink_to(repo, tmp_path / "other" / "notes.txt", at="data/c")
+    assert inspect_symlink(repo, replace(SHARED, path="data/c")).state == (
         "not-a-directory"
     )
 
@@ -246,27 +246,27 @@ def test_empty_and_expect_failed_and_not_a_directory(
 def test_dropped_mount_is_not_a_wrong_path(repo: Path, machine: Machine) -> None:
     drive = drive_mount(machine)
     # The drive answers, and the folder under it is gone: a wrong path
-    link_to(repo, drive / "Renamed")
-    found = inspect_link(repo, SHARED)
+    symlink_to(repo, drive / "Renamed")
+    found = inspect_symlink(repo, SHARED)
     assert found.state == "target-missing"
     assert str(drive) in found.detail[0]
     # The mount is there but holds neither Shared drives nor My Drive: down
     (machine.mnt_root / "y").mkdir()
-    link_to(repo, machine.mnt_root / "y" / "Shared drives" / DRIVE / "Data", "d2")
-    found = inspect_link(repo, replace(SHARED, path="d2"))
+    symlink_to(repo, machine.mnt_root / "y" / "Shared drives" / DRIVE / "Data", "d2")
+    found = inspect_symlink(repo, replace(SHARED, path="d2"))
     assert found.state == "mount-down" and "not mounted" in found.detail[0]
     # The mount's directory is gone altogether
-    link_to(repo, machine.mnt_root / "q" / "Shared drives" / DRIVE / "Data", "d3")
-    assert inspect_link(repo, replace(SHARED, path="d3")).state == "mount-down"
+    symlink_to(repo, machine.mnt_root / "q" / "Shared drives" / DRIVE / "Data", "d3")
+    assert inspect_symlink(repo, replace(SHARED, path="d3")).state == "mount-down"
 
 
 def test_empty_mount_point_outside_drive_is_down(repo: Path, tmp_path: Path) -> None:
     (tmp_path / "box-mount").mkdir()
-    link_to(repo, tmp_path / "box-mount" / "Team" / "Data")
-    found = inspect_link(repo, SHARED)
+    symlink_to(repo, tmp_path / "box-mount" / "Team" / "Data")
+    found = inspect_symlink(repo, SHARED)
     assert found.state == "mount-down" and "is empty" in found.detail[0]
     write(tmp_path / "box-mount", "Other/x", "x")
-    assert inspect_link(repo, SHARED).state == "target-missing"
+    assert inspect_symlink(repo, SHARED).state == "target-missing"
 
 
 def test_git_state(repo: Path) -> None:
@@ -276,7 +276,7 @@ def test_git_state(repo: Path) -> None:
     assert git_state(repo, SHARED, in_git=True) == "not ignored"
     write(repo, ".gitignore", "/data/external\n")
     assert git_state(repo, SHARED, in_git=True) == "ignored"
-    link_to(repo, "/nowhere")
+    symlink_to(repo, "/nowhere")
     assert git_state(repo, SHARED, in_git=True) == "ignored"
     write(repo, ".gitignore", "")
     subprocess.run(["git", "add", "data/external"], cwd=repo, check=True)
@@ -306,7 +306,7 @@ def test_another_checkout_comes_first(machine: Machine, tmp_path: Path) -> None:
     elsewhere = tmp_path / "copy" / "Data"
     elsewhere.mkdir(parents=True)
     main = tmp_path / "main"
-    link_to(main, elsewhere)
+    symlink_to(main, elsewhere)
     res = run(SHARED, machine, others=[main])
     assert res.chosen is not None and res.chosen.source == "checkout"
     assert res.chosen.target == elsewhere
@@ -321,7 +321,7 @@ def test_another_checkout_comes_before_the_setting(
     elsewhere = tmp_path / "copy" / "Data"
     elsewhere.mkdir(parents=True)
     main = tmp_path / "main"
-    link_to(main, elsewhere)
+    symlink_to(main, elsewhere)
     res = run(SHARED, machine, others=[main])
     assert res.chosen is not None and res.chosen.source == "checkout"
     assert res.chosen.target == elsewhere
@@ -334,7 +334,7 @@ def test_a_broken_checkout_link_is_passed_over(
 ) -> None:
     drive = drive_mount(machine)
     main = tmp_path / "main"
-    link_to(main, tmp_path / "gone")
+    symlink_to(main, tmp_path / "gone")
     res = run(SHARED, machine, others=[main])
     assert target(res) == drive / "Data"
     assert any("does not exist" in n for n in res.notes)
@@ -364,7 +364,7 @@ def test_setting_expands_a_leading_tilde(machine: Machine) -> None:
     write(machine.home / "drive" / "Data", "README.md", "x")
     write(
         machine.setting_path.parent,
-        "links.toml",
+        "symlinks.toml",
         f'[shared-drive]\n"{DRIVE}" = "~/drive"\n',
     )
     assert target(run(SHARED, machine)) == machine.home / "drive" / "Data"
@@ -374,7 +374,7 @@ def test_dropbox_per_folder_setting(machine: Machine, tmp_path: Path) -> None:
     (tmp_path / "td").mkdir()
     write(
         machine.setting_path.parent,
-        "links.toml",
+        "symlinks.toml",
         f'[dropbox]\nroot = "{tmp_path}/nope"\n\n'
         f'[dropbox.folders]\n"Team/Data" = "{tmp_path}/td"\n',
     )
@@ -460,8 +460,8 @@ def test_dropbox_detected_from_its_config(machine: Machine) -> None:
 
 
 def test_the_record_parses_into_what_resolve_takes() -> None:
-    (link,) = parse_record(
-        f'[[link]]\npath = "data/external"\nkind = "shared-drive"\n'
+    (symlink,) = parse_record(
+        f'[[symlink]]\npath = "data/external"\nkind = "shared-drive"\n'
         f'drive = "{DRIVE}"\nfolder = "Data"\nexpect = ["README.md"]\n'
     )
-    assert link == SHARED
+    assert symlink == SHARED

@@ -4,8 +4,8 @@
 ``repotemplates install`` writes a version-stamped stub where Claude Code and
 Codex read skills. Three skills act on other repos (upgrading one, enrolling one
 in Renovate, checking whether one publishes), so the default install is global.
-``setup-links`` acts on the repo it is run in, making that repo's links into
-synced folders, so a repo that records links installs it with ``--local``. The
+``setup-symlinks`` acts on the repo it is run in, making that repo's symlinks
+into synced folders, so a repo that records them installs it with ``--local``. The
 modes belong to the host, not to a skill: either install writes every skill's
 stub, and a local stub calls ``uv run repotemplates``, which needs repotemplates
 in that repo's environment.

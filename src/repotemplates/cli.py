@@ -1,7 +1,7 @@
 """The repotemplates command line.
 
 ``check``, ``upgrade``, ``stamp``, ``init``, ``path``, ``version``, and the
-``links`` group are defined here; ``skill`` and ``install`` come from
+``symlink`` group are defined here; ``skill`` and ``install`` come from
 :func:`pkgskills.register`, which mounts them from
 :data:`repotemplates.host.HOST`.
 """
@@ -34,7 +34,7 @@ from repotemplates.symlinks.run import (
     CheckoutReport,
     check_checkout,
     check_worktrees,
-    create_links,
+    create_symlinks,
     repo_root,
 )
 from repotemplates.upgrade import UpgradePlan, apply, dirty, plan_stamp, plan_upgrade
@@ -339,20 +339,20 @@ def version() -> None:
     typer.echo(paths.version())
 
 
-links_app = typer.Typer(
-    help="Make and check a repo's links into cloud-synced folders.",
+symlink_app = typer.Typer(
+    help="Make and check a repo's symlinks into cloud-synced folders.",
     no_args_is_help=True,
 )
-app.add_typer(links_app, name="links")
+app.add_typer(symlink_app, name="symlink")
 
 
-def _links_root(repo: Path | None) -> Path:
+def _symlink_root(repo: Path | None) -> Path:
     target = repo or Path(".")
     _require_dir(target)
     return repo_root(target)
 
 
-def _links_exit(reports: list[CheckoutReport]) -> None:
+def _symlink_exit(reports: list[CheckoutReport]) -> None:
     if any(r.problems for r in reports):
         raise typer.Exit(2)
     if not all(r.ok for r in reports):
@@ -367,20 +367,20 @@ def _ask(question: str) -> str:
 def _given(values: list[str], machine: Machine) -> dict[str, Path]:
     given: dict[str, Path] = {}
     for value in values:
-        link, sep, folder = value.partition("=")
+        path, sep, folder = value.partition("=")
         target = expand(folder, machine) if sep else None
-        if not link or target is None:
+        if not path or target is None:
             raise typer.BadParameter(
-                f"{value}: give the link's path and an absolute folder, joined by ="
+                f"{value}: give the symlink's path and an absolute folder, joined by ="
             )
         if not is_dir(target):
             raise typer.BadParameter(f"{value}: {target} is not a folder")
-        given[str(PurePosixPath(link))] = target
+        given[str(PurePosixPath(path))] = target
     return given
 
 
-@links_app.command("check")
-def links_check(
+@symlink_app.command("check")
+def symlink_check(
     repo: Annotated[
         Path | None, typer.Argument(help="Repo to check (default: .).")
     ] = None,
@@ -394,60 +394,60 @@ def links_check(
         ),
     ] = False,
 ) -> None:
-    """Report each link the repo's .links.toml records (read-only).
+    """Report each symlink the repo's .symlinks.toml records (read-only).
 
-    For each link: ok (a link whose target holds something and every expect
+    For each symlink: ok (a symlink whose target holds something and every expect
     path), missing, mount-down, target-missing, tilde (a ~ never expanded),
     not-a-directory, empty, expect-failed, or what is in the way
     (real-directory, file, parent-link); and whether git ignores the path.
-    Exits 0 when every required link is ok, 1 when one is not, 2 on a usage
+    Exits 0 when every required symlink is ok, 1 when one is not, 2 on a usage
     error or a record that cannot be used.
     """
-    root = _links_root(repo)
+    root = _symlink_root(repo)
     reports = check_worktrees(root) if worktrees else [check_checkout(root)]
     if as_json:
         out = [r.to_dict() for r in reports] if worktrees else reports[0].to_dict()
         typer.echo(json.dumps(out, indent=2))
     else:
         typer.echo(render_checkouts(reports))
-    _links_exit(reports)
+    _symlink_exit(reports)
 
 
-@links_app.command("create")
-def links_create(
+@symlink_app.command("create")
+def symlink_create(
     repo: Annotated[
-        Path | None, typer.Argument(help="Repo to make links in (default: .).")
+        Path | None, typer.Argument(help="Repo to make symlinks in (default: .).")
     ] = None,
     repoint: Annotated[
         bool,
-        typer.Option(help="Replace a link that points somewhere else."),
+        typer.Option(help="Replace a symlink that points somewhere else."),
     ] = False,
     target: Annotated[
         list[str] | None,
         typer.Option(
             "--target",
-            help="LINK=FOLDER: link LINK to FOLDER, and save its root to the "
-            "setting. Repeatable.",
+            help="PATH=FOLDER: point the symlink recorded at PATH to FOLDER, and "
+            "save its root to the setting. Repeatable.",
         ),
     ] = None,
     as_json: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False,
 ) -> None:
-    """Make each missing link the repo records, then check every link.
+    """Make each missing symlink the repo records, then check every symlink.
 
-    A link's folder is found in another checkout's link, then the user's
-    setting ($XDG_CONFIG_HOME/repotemplates/links.toml), then the sync
+    A symlink's folder is found in another checkout's symlink, then the user's
+    setting ($XDG_CONFIG_HOME/repotemplates/symlinks.toml), then the sync
     clients' usual folders, then by asking on a terminal, which saves the
     answer to the setting. More than one match is asked about, never guessed.
-    Something in the way, or a path git does not ignore, stops that link:
+    Something in the way, or a path git does not ignore, stops that symlink:
     nothing is moved or deleted, and nothing is written inside a synced
-    folder. Exits 0 when every required link ends ok, 1 when one does not, 2
+    folder. Exits 0 when every required symlink ends ok, 1 when one does not, 2
     on a usage error or a record or setting that cannot be used.
     """
-    root = _links_root(repo)
+    root = _symlink_root(repo)
     machine = current_machine()
     given = _given(target or [], machine)
     try:
-        report = create_links(
+        report = create_symlinks(
             root,
             machine,
             ask=_ask if machine.interactive else None,
@@ -461,7 +461,7 @@ def links_create(
         typer.echo(json.dumps(report.to_dict(), indent=2))
     else:
         typer.echo(render_checkout(report, create=True))
-    _links_exit([report])
+    _symlink_exit([report])
 
 
 register(app, HOST)

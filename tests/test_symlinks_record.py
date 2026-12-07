@@ -1,4 +1,4 @@
-"""The links record: parsing, validation, and the refusal of machine paths."""
+"""The symlinks record: parsing, validation, and the refusal of machine paths."""
 
 from __future__ import annotations
 
@@ -8,15 +8,15 @@ import pytest
 
 from repotemplates.symlinks.record import (
     RECORD,
-    Link,
     RecordError,
+    Symlink,
     load_record,
     machine_path,
     parse_record,
 )
 
 SHARED = """
-[[link]]
+[[symlink]]
 path = "data/external"
 kind = "shared-drive"
 drive = "Example Team Drive"
@@ -33,7 +33,7 @@ def problems(text: str) -> list[str]:
 
 def test_shared_drive_link() -> None:
     assert parse_record(SHARED) == [
-        Link(
+        Symlink(
             path="data/external",
             kind="shared-drive",
             folder="Data",
@@ -44,27 +44,27 @@ def test_shared_drive_link() -> None:
 
 
 def test_each_kind_and_defaults() -> None:
-    links = parse_record(
+    symlinks = parse_record(
         """
-[[link]]
+[[symlink]]
 path = "data/shared/"
 kind = "drive-folder"
 id = "1AbCdEf"
 name = "Example Folder"
 
-[[link]]
+[[symlink]]
 path = "./data/box"
 kind = "dropbox"
 folder = "Team/Data"
 required = false
 """
     )
-    assert [(lnk.path, lnk.kind, lnk.key, lnk.folder) for lnk in links] == [
+    assert [(lnk.path, lnk.kind, lnk.key, lnk.folder) for lnk in symlinks] == [
         ("data/shared", "drive-folder", "1AbCdEf", ""),
         ("data/box", "dropbox", "root", "Team/Data"),
     ]
-    assert links[0].required and not links[1].required
-    assert links[0].to_dict()["id"] == "1AbCdEf"
+    assert symlinks[0].required and not symlinks[1].required
+    assert symlinks[0].to_dict()["id"] == "1AbCdEf"
 
 
 def test_no_record_is_none(tmp_path: Path) -> None:
@@ -112,7 +112,7 @@ def test_refuses_machine_paths_naming_the_field(
 ) -> None:
     text = SHARED.replace(f'{field} = "', f'{field} = "{value}" #', 1)
     (problem,) = problems(text)
-    assert problem.startswith(f"{RECORD}: link 1")
+    assert problem.startswith(f"{RECORD}: symlink 1")
     assert f'{field} "{value}" is {why}' in problem
 
 
@@ -135,15 +135,15 @@ def test_refuses_a_machine_path_in_expect() -> None:
         (SHARED.replace('"Example Team Drive"', '"a/b"'), "not a single name"),
         (SHARED.replace("expect = [", "required = 1\nexpect = ["), "not true or"),
         (SHARED.replace('["README.md"]', '"README.md"'), "not a list of paths"),
-        (SHARED.replace("[[link]]", "[link]"), "write [[link]]"),
+        (SHARED.replace("[[symlink]]", "[symlink]"), "write [[symlink]]"),
         (SHARED + "\n[extra]\nx = 1\n", "extra is not part of the record"),
-        ("[[link]\n", "not valid TOML"),
+        ("[[symlink]\n", "not valid TOML"),
         (
-            '[[link]]\npath = "d"\nkind = "dropbox"\n',
-            "folder is missing; a dropbox link records it",
+            '[[symlink]]\npath = "d"\nkind = "dropbox"\n',
+            "folder is missing; a dropbox symlink records it",
         ),
         (
-            '[[link]]\npath = "d"\nkind = "drive-folder"\nname = "Example Folder"\n',
+            '[[symlink]]\npath = "d"\nkind = "drive-folder"\nname = "Example Folder"\n',
             "id is missing",
         ),
     ],
@@ -158,13 +158,13 @@ def test_reports_every_problem_at_once() -> None:
     )
     found = problems(text)
     assert len(found) == 2
-    assert "link 1 (data/external): folder" in found[0]
-    assert "link 2 (~/data): path" in found[1]
+    assert "symlink 1 (data/external): folder" in found[0]
+    assert "symlink 2 (~/data): path" in found[1]
 
 
 @pytest.mark.parametrize(
     ("second", "needle"),
-    [("data/external", "two links go at"), ("data/external/raw", "nest")],
+    [("data/external", "two symlinks go at"), ("data/external/raw", "nest")],
 )
 def test_refuses_overlapping_links(second: str, needle: str) -> None:
     text = SHARED + SHARED.replace('"data/external"', f'"{second}"')

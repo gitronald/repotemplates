@@ -1,6 +1,6 @@
-"""The record: ``.links.toml`` at the repo root, what the repo links to.
+"""The record: ``.symlinks.toml`` at the repo root, what the repo links to.
 
-Each ``[[link]]`` names a folder the way its drive names it, never by a path
+Each ``[[symlink]]`` names a folder the way its drive names it, never by a path
 on one machine, so the same record serves every checkout and every machine.
 """
 
@@ -14,19 +14,19 @@ from pathlib import Path, PurePosixPath
 __all__ = [
     "KINDS",
     "RECORD",
-    "Link",
     "RecordError",
+    "Symlink",
     "load_record",
     "machine_path",
     "parse_record",
 ]
 
-RECORD = ".links.toml"
+RECORD = ".symlinks.toml"
 KINDS = ("shared-drive", "drive-folder", "dropbox")
 
 # Every kind takes these; ``path`` and ``kind`` are required
 COMMON = ("path", "kind", "folder", "required", "expect")
-# What each kind records beyond them, all required. A dropbox link records only
+# What each kind records beyond them, all required. A dropbox symlink records only
 # the path below the Dropbox folder, so its ``folder`` is required too.
 KIND_KEYS: dict[str, tuple[str, ...]] = {
     "shared-drive": ("drive",),
@@ -52,14 +52,14 @@ class RecordError(Exception):
 
 
 @dataclass(frozen=True)
-class Link:
-    """One recorded link.
+class Symlink:
+    """One recorded symlink.
 
-    ``path`` is where the link goes, relative to the repo root. ``folder`` is
+    ``path`` is where the symlink goes, relative to the repo root. ``folder`` is
     the path below the synced root (the shared drive, the Drive folder, or the
     Dropbox folder), empty for the root itself. ``drive`` names a shared drive;
     ``folder_id`` and ``name`` are a Drive folder's id and name (``id`` in the
-    record). ``expect`` lists paths that must exist through the link.
+    record). ``expect`` lists paths that must exist through the symlink.
     """
 
     path: str
@@ -73,7 +73,7 @@ class Link:
 
     @property
     def key(self) -> str:
-        """The link's root in the user's setting: drive name, folder id, or root."""
+        """The symlink's root in the user's setting: drive name, folder id, or root."""
         if self.kind == "shared-drive" and self.drive is not None:
             return self.drive
         if self.kind == "drive-folder" and self.folder_id is not None:
@@ -152,20 +152,22 @@ def _show(value: object) -> str:
 
 def _hint(field: str, kind: str) -> str:
     if field == "path":
-        return "record where the link goes, relative to the repo root"
+        return "record where the symlink goes, relative to the repo root"
     if field == "folder":
         return f"record the path below {_ROOTS[kind]}"
     if field == "expect":
-        return "record a path below the link"
+        return "record a path below the symlink"
     if field == "id":
         return "record the folder's Drive id"
     return "record the name the drive shows, not where it is mounted"
 
 
-def _parse_link(i: int, raw: dict[str, object], problems: list[str]) -> Link | None:
-    where = f"link {i}"
+def _parse_symlink(
+    i: int, raw: dict[str, object], problems: list[str]
+) -> Symlink | None:
+    where = f"symlink {i}"
     if isinstance(path := raw.get("path"), str) and path:
-        where = f"link {i} ({path})"
+        where = f"symlink {i} ({path})"
 
     def bad(field: str, why: str) -> None:
         problems.append(f"{RECORD}: {where}: {field} {why}")
@@ -181,7 +183,7 @@ def _parse_link(i: int, raw: dict[str, object], problems: list[str]) -> Link | N
     needed = ("path", *KIND_KEYS[kind], *(("folder",) if kind == "dropbox" else ()))
     for key in needed:
         if key not in raw:
-            bad(key, f"is missing; a {kind} link records it")
+            bad(key, f"is missing; a {kind} symlink records it")
     before = len(problems)
 
     fields: dict[str, str] = {}
@@ -225,7 +227,7 @@ def _parse_link(i: int, raw: dict[str, object], problems: list[str]) -> Link | N
 
     if len(problems) > before or "path" not in fields:
         return None
-    return Link(
+    return Symlink(
         path=fields["path"],
         kind=kind,
         folder=fields.get("folder", ""),
@@ -237,52 +239,54 @@ def _parse_link(i: int, raw: dict[str, object], problems: list[str]) -> Link | N
     )
 
 
-def _overlaps(links: list[Link]) -> list[str]:
-    """Two links at one path, or one inside another, which would write through
-    the outer link into the synced folder."""
+def _overlaps(symlinks: list[Symlink]) -> list[str]:
+    """Two symlinks at one path, or one inside another, which would write through
+    the outer symlink into the synced folder."""
     problems: list[str] = []
-    for i, a in enumerate(links):
-        for b in links[i + 1 :]:
+    for i, a in enumerate(symlinks):
+        for b in symlinks[i + 1 :]:
             if a.path == b.path:
-                problems.append(f"{RECORD}: two links go at {a.path}")
+                problems.append(f"{RECORD}: two symlinks go at {a.path}")
             elif b.path.startswith(a.path + "/") or a.path.startswith(b.path + "/"):
                 problems.append(
-                    f"{RECORD}: {a.path} and {b.path} nest; one link would be "
+                    f"{RECORD}: {a.path} and {b.path} nest; one symlink would be "
                     "made inside the other's synced folder"
                 )
     return problems
 
 
-def parse_record(text: str) -> list[Link]:
-    """The links in a record's text. Raises :class:`RecordError`."""
+def parse_record(text: str) -> list[Symlink]:
+    """The symlinks in a record's text. Raises :class:`RecordError`."""
     try:
         data = tomllib.loads(text)
     except tomllib.TOMLDecodeError as exc:
         raise RecordError([f"{RECORD}: not valid TOML: {exc}"]) from exc
     problems = [
-        f"{RECORD}: {key} is not part of the record; it holds [[link]] tables only"
+        f"{RECORD}: {key} is not part of the record; it holds [[symlink]] tables only"
         for key in data
-        if key != "link"
+        if key != "symlink"
     ]
-    raw_links = data.get("link", [])
+    raw_symlinks = data.get("symlink", [])
     tables: list[dict[str, object]] = []
-    if isinstance(raw_links, list) and all(isinstance(t, dict) for t in raw_links):
-        tables = list(raw_links)
+    if isinstance(raw_symlinks, list) and all(
+        isinstance(t, dict) for t in raw_symlinks
+    ):
+        tables = list(raw_symlinks)
     else:
-        problems.append(f"{RECORD}: link is not a list of tables; write [[link]]")
-    links = [
-        link
+        problems.append(f"{RECORD}: symlink is not a list of tables; write [[symlink]]")
+    symlinks = [
+        symlink
         for i, raw in enumerate(tables, start=1)
-        if (link := _parse_link(i, raw, problems)) is not None
+        if (symlink := _parse_symlink(i, raw, problems)) is not None
     ]
-    problems += _overlaps(links)
+    problems += _overlaps(symlinks)
     if problems:
         raise RecordError(problems)
-    return links
+    return symlinks
 
 
-def load_record(root: Path) -> list[Link] | None:
-    """The repo's links, or None when it has no record. Raises RecordError."""
+def load_record(root: Path) -> list[Symlink] | None:
+    """The repo's symlinks, or None when it has no record. Raises RecordError."""
     path = root / RECORD
     try:
         text = path.read_text(encoding="utf-8")

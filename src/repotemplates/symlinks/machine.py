@@ -16,7 +16,7 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from repotemplates.symlinks.record import Link
+from repotemplates.symlinks.record import Symlink
 
 __all__ = [
     "DRIVE_MARKERS",
@@ -33,12 +33,12 @@ __all__ = [
 
 # A Google Drive for desktop mount holds one or both at its root
 DRIVE_MARKERS = ("Shared drives", "My Drive")
-# The setting's tables, one per kind; each maps the link's key to a folder
+# The setting's tables, one per kind; each maps the symlink's key to a folder
 TABLES = ("shared-drive", "drive-folder", "dropbox")
 _WINDOWS_PATH = re.compile(r"^([A-Za-z]):[\\/](.*)$")
 _NOT_USERS = {"All Users", "Default", "Default User", "Public"}
 _HEADER = """\
-# Where synced folders are on this machine, for `repotemplates links`.
+# Where synced folders are on this machine, for `repotemplates symlink`.
 # The command rewrites this file when it saves an answer, so comments go.
 """
 
@@ -60,7 +60,7 @@ class Machine:
 
     @property
     def setting_path(self) -> Path:
-        return self.config_home / "repotemplates" / "links.toml"
+        return self.config_home / "repotemplates" / "symlinks.toml"
 
 
 def _is_wsl() -> bool:
@@ -116,7 +116,7 @@ class SettingError(Exception):
 
 @dataclass
 class Setting:
-    """The user's setting: for each kind, the link's key to a folder.
+    """The user's setting: for each kind, the symlink's key to a folder.
 
     ``shared-drive`` maps a drive's name to its folder, ``drive-folder`` a
     folder's id to the folder, and ``dropbox`` holds ``root``, the Dropbox
@@ -127,12 +127,16 @@ class Setting:
     tables: dict[str, dict[str, str]] = field(default_factory=dict)
     dropbox_folders: dict[str, str] = field(default_factory=dict)
 
-    def root(self, link: Link) -> str | None:
-        return self.tables.get(link.kind, {}).get(link.key)
+    def root(self, symlink: Symlink) -> str | None:
+        return self.tables.get(symlink.kind, {}).get(symlink.key)
 
-    def folder(self, link: Link) -> str | None:
+    def folder(self, symlink: Symlink) -> str | None:
         """A dropbox folder the user keeps outside the root, else None."""
-        return self.dropbox_folders.get(link.folder) if link.kind == "dropbox" else None
+        return (
+            self.dropbox_folders.get(symlink.folder)
+            if symlink.kind == "dropbox"
+            else None
+        )
 
 
 def _strings(path: Path, name: str, table: object) -> dict[str, str]:
@@ -212,13 +216,13 @@ def _filled(setting: Setting) -> dict[str, dict[str, str]]:
     return {k: v for k, v in setting.tables.items() if v}
 
 
-def save_root(setting: Setting, link: Link, root: Path) -> None:
-    """Record ``root`` as the link's root on this machine, and write the file.
+def save_root(setting: Setting, symlink: Symlink, root: Path) -> None:
+    """Record ``root`` as the symlink's root on this machine, and write the file.
 
     The small TOML is written by hand, and read back before it replaces the
     file, so a bad write never lands.
     """
-    setting.tables.setdefault(link.kind, {})[link.key] = str(root)
+    setting.tables.setdefault(symlink.kind, {})[symlink.key] = str(root)
     text = _render(setting)
     back = _from_data(setting.path, tomllib.loads(text))
     if (_filled(back), back.dropbox_folders) != (

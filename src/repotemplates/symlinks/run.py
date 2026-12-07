@@ -1,4 +1,4 @@
-"""``links check`` and ``links create`` over a checkout, and their reports."""
+"""``symlink check`` and ``symlink create`` over a checkout, and their reports."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from repotemplates.symlinks.machine import Machine, load_setting
-from repotemplates.symlinks.record import RECORD, Link, RecordError, load_record
+from repotemplates.symlinks.record import RECORD, RecordError, Symlink, load_record
 from repotemplates.symlinks.resolve import (
     Asker,
     Candidate,
@@ -19,33 +19,33 @@ from repotemplates.symlinks.resolve import (
 )
 from repotemplates.symlinks.state import (
     BLOCKING,
-    LinkState,
+    SymlinkState,
     checkouts,
     git_root,
     git_state,
     ignore_line,
-    inspect_link,
+    inspect_symlink,
 )
 
 __all__ = [
     "CheckoutReport",
-    "LinkReport",
+    "SymlinkReport",
     "check_checkout",
     "check_worktrees",
-    "create_links",
+    "create_symlinks",
     "repo_root",
 ]
 
-# A link's git state that keeps one machine's path out of git
+# A symlink's git state that keeps one machine's path out of git
 SAFE_GIT = ("ignored", "no git")
 
 
 @dataclass(frozen=True)
-class LinkReport:
-    """One link's state after the run.
+class SymlinkReport:
+    """One symlink's state after the run.
 
     ``action`` is set by ``create``: created, repointed, kept, blocked,
-    unresolved, or failed. ``source`` is the step a made link's target came
+    unresolved, or failed. ``source`` is the step a made symlink's target came
     from: checkout, setting, detected, asked, or given.
     """
 
@@ -70,20 +70,22 @@ class LinkReport:
 
 @dataclass(frozen=True)
 class CheckoutReport:
-    """A checkout's links. ``record`` is False when the repo has none;
+    """A checkout's symlinks. ``record`` is False when the repo has none;
     ``problems`` lists why a record cannot be used."""
 
     name: str
     path: str
     record: bool
-    links: tuple[LinkReport, ...] = ()
+    symlinks: tuple[SymlinkReport, ...] = ()
     problems: tuple[str, ...] = ()
     notes: tuple[str, ...] = field(default_factory=tuple)
 
     @property
     def ok(self) -> bool:
-        """No problem in the record, and every required link reads."""
-        return not self.problems and all(lnk.ok for lnk in self.links if lnk.required)
+        """No problem in the record, and every required symlink reads."""
+        return not self.problems and all(
+            lnk.ok for lnk in self.symlinks if lnk.required
+        )
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -92,7 +94,7 @@ class CheckoutReport:
             "record": self.record,
             "ok": self.ok,
             "problems": list(self.problems),
-            "links": [lnk.to_dict() for lnk in self.links],
+            "symlinks": [lnk.to_dict() for lnk in self.symlinks],
             "notes": list(self.notes),
         }
 
@@ -102,43 +104,43 @@ def repo_root(path: Path) -> Path:
     return git_root(path) or path.resolve()
 
 
-def _git_detail(link: Link, git: str) -> tuple[str, ...]:
-    line = ignore_line(link)
+def _git_detail(symlink: Symlink, git: str) -> tuple[str, ...]:
+    line = ignore_line(symlink)
     if git == "not ignored":
         return (f"not gitignored: add {line} to .gitignore",)
     if git == "tracked":
         return (
-            "tracked in git, which carries one machine's path: run "
-            f"git rm --cached -- {shlex.quote(link.path)} and add {line} to .gitignore",
+            "tracked in git, which carries one machine's path: run git rm "
+            f"--cached -- {shlex.quote(symlink.path)} and add {line} to .gitignore",
         )
     return ()
 
 
 def _report(
-    link: Link,
-    found: LinkState,
+    symlink: Symlink,
+    found: SymlinkState,
     git: str,
     *,
     action: str | None = None,
     source: str | None = None,
     extra: tuple[str, ...] = (),
-) -> LinkReport:
-    return LinkReport(
-        path=link.path,
-        kind=link.kind,
-        root=link.label,
-        required=link.required,
+) -> SymlinkReport:
+    return SymlinkReport(
+        path=symlink.path,
+        kind=symlink.kind,
+        root=symlink.label,
+        required=symlink.required,
         state=found.state,
         git=git,
         target=found.target,
         action=action,
         source=source,
-        detail=(*found.detail, *_git_detail(link, git), *extra),
+        detail=(*found.detail, *_git_detail(symlink, git), *extra),
     )
 
 
-def _tilde_notes(root: Path, links: list[Link]) -> tuple[str, ...]:
-    places = {root, *((root / lnk.path).parent for lnk in links)}
+def _tilde_notes(root: Path, symlinks: list[Symlink]) -> tuple[str, ...]:
+    places = {root, *((root / lnk.path).parent for lnk in symlinks)}
     return tuple(
         f"{(place / '~').relative_to(root).as_posix()} exists: a path with a ~ "
         "that was never expanded made it"
@@ -147,33 +149,35 @@ def _tilde_notes(root: Path, links: list[Link]) -> tuple[str, ...]:
     )
 
 
-def _load(root: Path) -> tuple[list[Link] | None, CheckoutReport | None]:
-    """The record's links, or the report that ends the run: no record, or one
+def _load(root: Path) -> tuple[list[Symlink] | None, CheckoutReport | None]:
+    """The record's symlinks, or the report that ends the run: no record, or one
     that cannot be used."""
     try:
-        links = load_record(root)
+        symlinks = load_record(root)
     except RecordError as exc:
         return None, CheckoutReport(
             root.name, str(root), True, problems=tuple(exc.problems)
         )
-    if links is None:
+    if symlinks is None:
         return None, CheckoutReport(root.name, str(root), False)
-    return links, None
+    return symlinks, None
 
 
 def check_checkout(root: Path) -> CheckoutReport:
-    """Each recorded link's state in the checkout at ``root``. Read-only."""
-    links, done = _load(root)
-    if links is None:
+    """Each recorded symlink's state in the checkout at ``root``. Read-only."""
+    symlinks, done = _load(root)
+    if symlinks is None:
         assert done is not None
         return done
     in_git = git_root(root) is not None
     reports = tuple(
-        _report(link, inspect_link(root, link), git_state(root, link, in_git))
-        for link in links
+        _report(
+            symlink, inspect_symlink(root, symlink), git_state(root, symlink, in_git)
+        )
+        for symlink in symlinks
     )
     return CheckoutReport(
-        root.name, str(root), True, reports, (), _tilde_notes(root, links)
+        root.name, str(root), True, reports, (), _tilde_notes(root, symlinks)
     )
 
 
@@ -187,12 +191,12 @@ def _same(a: Path, b: str | None) -> bool:
 
 
 def _make(path: Path, target: Path, *, replace: bool) -> None:
-    """Make the link, or swap an existing one in a single rename."""
+    """Make the symlink, or swap an existing one in a single rename."""
     path.parent.mkdir(parents=True, exist_ok=True)
     if not replace:
         os.symlink(target, path, target_is_directory=True)
         return
-    tmp = path.with_name(f".{path.name}.links-tmp")
+    tmp = path.with_name(f".{path.name}.symlink-tmp")
     if tmp.is_symlink():
         tmp.unlink()
     os.symlink(target, tmp, target_is_directory=True)
@@ -200,30 +204,30 @@ def _make(path: Path, target: Path, *, replace: bool) -> None:
 
 
 def _unresolved(
-    link: Link, res: Resolution, root: Path, *, asked: bool
+    symlink: Symlink, res: Resolution, root: Path, *, asked: bool
 ) -> tuple[str, ...]:
-    """Why the link has no target, and how to give it one."""
-    given = f"pass --target {link.path}=PATH with the folder to link to"
+    """Why the symlink has no target, and how to give it one."""
+    given = f"pass --target {symlink.path}=FOLDER with the folder to link to"
     if res.skipped:
         return (*res.notes, f"skipped; {given}")
     if asked:
         return (*res.notes, given)
-    command = f"repotemplates links create {shlex.quote(str(root))}"
+    command = f"repotemplates symlink create {shlex.quote(str(root))}"
     if res.matches:
         listed = "; ".join(f"{c.target} ({c.where})" for c in res.matches)
         return (
             *res.notes,
-            f"{len(res.matches)} folders match {link.label}: {listed}",
+            f"{len(res.matches)} folders match {symlink.label}: {listed}",
             f"no terminal to choose on: run {command} in a terminal, or {given}",
         )
     return (
         *res.notes,
-        f"{link.label} was not found on this machine",
+        f"{symlink.label} was not found on this machine",
         f"no terminal to ask on: run {command} in a terminal, or {given}",
     )
 
 
-def create_links(
+def create_symlinks(
     root: Path,
     machine: Machine,
     *,
@@ -231,21 +235,21 @@ def create_links(
     repoint: bool = False,
     given: dict[str, Path] | None = None,
 ) -> CheckoutReport:
-    """Make each missing link, then report every link's state.
+    """Make each missing symlink, then report every symlink's state.
 
-    A link that points elsewhere is replaced only with ``repoint``. Something
-    other than a link at the path, a parent that is a symlink, and a path git
-    does not ignore stop that link: nothing is moved, deleted, or tracked.
-    ``given`` maps a link's path to its target, in place of resolution.
+    A symlink that points elsewhere is replaced only with ``repoint``. Something
+    other than a symlink at the path, a parent that is a symlink, and a path git
+    does not ignore stop that symlink: nothing is moved, deleted, or tracked.
+    ``given`` maps a symlink's path to its target, in place of resolution.
     """
-    links, done = _load(root)
-    if links is None:
+    symlinks, done = _load(root)
+    if symlinks is None:
         assert done is not None
         return done
     given = given or {}
-    if unknown := sorted(set(given) - {lnk.path for lnk in links}):
+    if unknown := sorted(set(given) - {lnk.path for lnk in symlinks}):
         problems = tuple(
-            f"--target {p}: {RECORD} records no link there" for p in unknown
+            f"--target {p}: {RECORD} records no symlink there" for p in unknown
         )
         return CheckoutReport(root.name, str(root), True, problems=problems)
     setting = load_setting(machine.setting_path)
@@ -255,57 +259,59 @@ def create_links(
         [c for c in checkouts(root) if os.path.realpath(c) != here] if in_git else []
     )
 
-    reports: list[LinkReport] = []
-    for link in links:
-        found = inspect_link(root, link)
-        git = git_state(root, link, in_git)
-        is_link = found.state not in ("missing", *BLOCKING)
+    reports: list[SymlinkReport] = []
+    for symlink in symlinks:
+        found = inspect_symlink(root, symlink)
+        git = git_state(root, symlink, in_git)
+        is_symlink = found.state not in ("missing", *BLOCKING)
 
         def done(action: str, *extra: str, source: str | None = None) -> None:
             # The checks, read again after any write
-            after = inspect_link(root, link)
-            again = git_state(root, link, in_git)
+            after = inspect_symlink(root, symlink)
+            again = git_state(root, symlink, in_git)
             reports.append(
-                _report(link, after, again, action=action, source=source, extra=extra)
+                _report(
+                    symlink, after, again, action=action, source=source, extra=extra
+                )
             )
 
         if found.state in BLOCKING or git not in SAFE_GIT:
             done("blocked")
             continue
-        if link.path in given:
-            target = given[link.path]
+        if symlink.path in given:
+            target = given[symlink.path]
             res = Resolution(
-                Candidate(target, "given", "--target", root_of(target, link))
+                Candidate(target, "given", "--target", root_of(target, symlink))
             )
         else:
             res = resolve(
-                link,
+                symlink,
                 others=others,
                 setting=setting,
                 machine=machine,
-                ask=ask if (repoint or not is_link) else None,
+                ask=ask if (repoint or not is_symlink) else None,
             )
         chosen = res.chosen
-        if chosen is None and is_link:
+        if chosen is None and is_symlink:
             done("kept", *(res.notes if found.state != "ok" else ()))
         elif chosen is None:
-            done("unresolved", *_unresolved(link, res, root, asked=ask is not None))
-        elif is_link and _same(chosen.target, found.target):
+            done("unresolved", *_unresolved(symlink, res, root, asked=ask is not None))
+        elif is_symlink and _same(chosen.target, found.target):
             done("kept")
-        elif is_link and not repoint:
+        elif is_symlink and not repoint:
             hint = f"{chosen.where} gives {chosen.target}; pass --repoint to use it"
             done("kept", hint)
         else:
             notes = list(res.notes)
             if chosen.source == "given":
-                remember(chosen, link, setting, notes)
+                remember(chosen, symlink, setting, notes)
             try:
-                _make(root / link.path, chosen.target, replace=is_link)
+                _make(root / symlink.path, chosen.target, replace=is_symlink)
             except OSError as exc:
-                done("failed", f"the link could not be made: {exc}")
+                done("failed", f"the symlink could not be made: {exc}")
                 continue
-            action = "repointed" if is_link else "created"
+            action = "repointed" if is_symlink else "created"
             done(action, chosen.where, *notes, source=chosen.source)
     return CheckoutReport(
-        root.name, str(root), True, tuple(reports), (), _tilde_notes(root, links)
+        root.name, str(root), True, tuple(reports), (), _tilde_notes(root, symlinks)
     )

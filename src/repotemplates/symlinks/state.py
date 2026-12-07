@@ -1,6 +1,6 @@
-"""What is at a link's path, read without writing anything.
+"""What is at a symlink's path, read without writing anything.
 
-A link reads ``ok`` only when its target is a directory with something in it
+A symlink reads ``ok`` only when its target is a directory with something in it
 and every ``expect`` path is there: an empty or mistaken target would make
 every later check pass on nothing.
 """
@@ -14,17 +14,17 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from repotemplates.symlinks.machine import DRIVE_MARKERS, is_dir
-from repotemplates.symlinks.record import Link
+from repotemplates.symlinks.record import Symlink
 
 __all__ = [
     "BLOCKING",
     "STATES",
-    "LinkState",
+    "SymlinkState",
     "checkouts",
     "git_root",
     "git_state",
     "ignore_line",
-    "inspect_link",
+    "inspect_symlink",
     "tilde",
 ]
 
@@ -42,13 +42,13 @@ STATES = (
     "file",
     "parent-link",
 )
-# Something other than a link holds the path: never moved or deleted
+# Something other than a symlink holds the path: never moved or deleted
 BLOCKING = ("real-directory", "file", "parent-link")
 
 
 @dataclass(frozen=True)
-class LinkState:
-    """``target`` is where a symlink points, made absolute; ``raw`` is the link
+class SymlinkState:
+    """``target`` is where a symlink points, made absolute; ``raw`` is the symlink
     as written."""
 
     state: str
@@ -63,11 +63,11 @@ def tilde(raw: str) -> bool:
     return any(part.startswith("~") for part in PurePosixPath(raw).parts)
 
 
-def _parent_link(root: Path, link: Link) -> Path | None:
-    """The first directory above the link, inside the repo, that is a symlink:
-    a link made there would sit inside the folder it points to."""
+def _parent_link(root: Path, symlink: Symlink) -> Path | None:
+    """The first directory above the symlink, inside the repo, that is a symlink:
+    a symlink made there would sit inside the folder it points to."""
     here = root
-    for part in PurePosixPath(link.path).parts[:-1]:
+    for part in PurePosixPath(symlink.path).parts[:-1]:
         here = here / part
         if here.is_symlink():
             return here
@@ -90,7 +90,7 @@ def _empty(path: Path) -> bool:
         return False
 
 
-def _absent(target: Path) -> LinkState:
+def _absent(target: Path) -> SymlinkState:
     """A target that does not exist: a dropped mount, or a wrong path.
 
     Under a Google Drive mount, the mount is down when its root holds neither
@@ -100,7 +100,7 @@ def _absent(target: Path) -> LinkState:
     answers.
     """
     nearest = _nearest(target)
-    missing = LinkState(
+    missing = SymlinkState(
         "target-missing",
         str(target),
         detail=(f"the target does not exist; the path exists up to {nearest}",),
@@ -112,11 +112,11 @@ def _absent(target: Path) -> LinkState:
             if any(is_dir(mount / m) for m in DRIVE_MARKERS):
                 return missing
             why = f"{mount} holds neither {' nor '.join(DRIVE_MARKERS)}"
-            return LinkState(
+            return SymlinkState(
                 "mount-down", str(target), detail=(f"the drive is not mounted: {why}",)
             )
     if nearest != Path(nearest.anchor) and is_dir(nearest) and _empty(nearest):
-        return LinkState(
+        return SymlinkState(
             "mount-down",
             str(target),
             detail=(f"{nearest} is empty, as a mount that dropped leaves it",),
@@ -124,33 +124,35 @@ def _absent(target: Path) -> LinkState:
     return missing
 
 
-def inspect_link(root: Path, link: Link) -> LinkState:
-    """The state of the link's path in the checkout at ``root``."""
-    if (parent := _parent_link(root, link)) is not None:
+def inspect_symlink(root: Path, symlink: Symlink) -> SymlinkState:
+    """The state of the symlink's path in the checkout at ``root``."""
+    if (parent := _parent_link(root, symlink)) is not None:
         rel = parent.relative_to(root).as_posix()
-        return LinkState(
+        return SymlinkState(
             "parent-link",
-            detail=(f"{rel} is a symlink; the link would be made inside it",),
+            detail=(f"{rel} is a symlink; the symlink would be made inside it",),
         )
-    path = root / link.path
+    path = root / symlink.path
     try:
         info = path.lstat()
     except FileNotFoundError:
-        return LinkState("missing")
+        return SymlinkState("missing")
     except NotADirectoryError:
-        return LinkState("file", detail=("a parent of the link's path is a file",))
+        return SymlinkState(
+            "file", detail=("a parent of the symlink's path is a file",)
+        )
     if stat.S_ISDIR(info.st_mode):
-        return LinkState(
+        return SymlinkState(
             "real-directory",
             detail=("a real directory is in the way; it is never moved or deleted",),
         )
     if not stat.S_ISLNK(info.st_mode):
-        return LinkState("file", detail=("a file is in the way",))
+        return SymlinkState("file", detail=("a file is in the way",))
 
     raw = os.readlink(path)
     target = Path(os.path.normpath(path.parent / raw))
     if tilde(raw):
-        return LinkState(
+        return SymlinkState(
             "tilde",
             str(target),
             raw,
@@ -160,29 +162,29 @@ def inspect_link(root: Path, link: Link) -> LinkState:
         target_info = os.stat(target)
     except (FileNotFoundError, NotADirectoryError):
         found = _absent(target)
-        return LinkState(found.state, found.target, raw, found.detail)
+        return SymlinkState(found.state, found.target, raw, found.detail)
     except OSError as exc:
-        return LinkState(
+        return SymlinkState(
             "mount-down",
             str(target),
             raw,
             (f"the mount does not answer: {exc.strerror or exc}",),
         )
     if not stat.S_ISDIR(target_info.st_mode):
-        return LinkState(
+        return SymlinkState(
             "not-a-directory", str(target), raw, ("the target is not a directory",)
         )
     if _empty(target):
-        return LinkState("empty", str(target), raw, ("the target is empty",))
+        return SymlinkState("empty", str(target), raw, ("the target is empty",))
     try:
-        lacking = [e for e in link.expect if not os.path.exists(target / e)]
+        lacking = [e for e in symlink.expect if not os.path.exists(target / e)]
     except OSError as exc:
-        return LinkState("mount-down", str(target), raw, (str(exc),))
+        return SymlinkState("mount-down", str(target), raw, (str(exc),))
     if lacking:
-        return LinkState(
+        return SymlinkState(
             "expect-failed", str(target), raw, (f"lacks {', '.join(lacking)}",)
         )
-    return LinkState("ok", str(target), raw)
+    return SymlinkState("ok", str(target), raw)
 
 
 # Git
@@ -203,24 +205,24 @@ def git_root(path: Path) -> Path | None:
     return Path(result.stdout.strip())
 
 
-def ignore_line(link: Link) -> str:
-    """The ``.gitignore`` line that keeps the link out of git.
+def ignore_line(symlink: Symlink) -> str:
+    """The ``.gitignore`` line that keeps the symlink out of git.
 
     Anchored and with no trailing slash: git sees a symlink as a file, so
     ``data/external/`` would not match it.
     """
-    return f"/{link.path}"
+    return f"/{symlink.path}"
 
 
-def git_state(root: Path, link: Link, in_git: bool) -> str:
+def git_state(root: Path, symlink: Symlink, in_git: bool) -> str:
     """ignored, not ignored, tracked, or no git."""
     if not in_git:
         return "no git"
-    tracked = _git(root, "ls-files", "--", link.path)
+    tracked = _git(root, "ls-files", "--", symlink.path)
     if tracked is not None and tracked.stdout.strip():
         return "tracked"
     # check-ignore answers for an absent path, and treats a symlink as a file
-    ignored = _git(root, "check-ignore", "-q", "--", link.path)
+    ignored = _git(root, "check-ignore", "-q", "--", symlink.path)
     if ignored is not None and ignored.returncode == 0:
         return "ignored"
     return "not ignored"

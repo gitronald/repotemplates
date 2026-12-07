@@ -128,12 +128,12 @@ def make_repo(tmp_path: Path) -> Callable[..., Path]:
     return _make
 
 
-# The links tests: a scratch directory stands in for each mount, and HOME and
+# The symlinks tests: a scratch directory stands in for each mount, and HOME and
 # XDG_CONFIG_HOME point into tmp_path, so nothing reads a real synced folder.
 
 DRIVE = "Example Team Drive"
-LINK_RECORD = f"""\
-[[link]]
+SYMLINK_RECORD = f"""\
+[[symlink]]
 path = "data/external"
 kind = "shared-drive"
 drive = "{DRIVE}"
@@ -163,11 +163,11 @@ def drive_mount(machine: Machine, letter: str = "x", folder: str = "Data") -> Pa
 
 
 @pytest.fixture
-def linked_repo(tmp_path: Path) -> Path:
-    """A git repo recording one shared-drive link, with its ignore line."""
+def symlink_repo(tmp_path: Path) -> Path:
+    """A git repo recording one shared-drive symlink, with its ignore line."""
     repo = tmp_path / "repos" / "demo"
     repo.mkdir(parents=True)
-    write(repo, ".links.toml", LINK_RECORD)
+    write(repo, ".symlinks.toml", SYMLINK_RECORD)
     return git_init(repo, ignore="/data/external\n")
 
 
