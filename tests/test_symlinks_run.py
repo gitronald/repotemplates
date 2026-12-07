@@ -250,6 +250,30 @@ def test_target_option_links_and_saves(
     assert load_setting(cli_machine.setting_path).root(SHARED) == str(drive)
 
 
+def test_a_target_whose_symlink_is_not_made_is_not_saved(
+    symlink_repo: Path,
+    cli_machine: Machine,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    drive = tmp_path / "given" / DRIVE
+    write(drive / "Data", "README.md", "x")
+
+    def refuse(src: object, dst: object, **kwargs: object) -> None:
+        raise OSError("symlink refused")
+
+    monkeypatch.setattr("repotemplates.symlinks.run.os.symlink", refuse)
+    code, report = as_json(
+        "symlink",
+        "create",
+        str(symlink_repo),
+        "--target",
+        f"data/external={drive}/Data",
+    )
+    assert code == 1 and symlink_of(report)["action"] == "failed"
+    assert load_setting(cli_machine.setting_path).root(SHARED) is None
+
+
 @pytest.mark.parametrize(
     "value",
     ["data/external", "data/external=relative", "data/external=/no/such/folder"],

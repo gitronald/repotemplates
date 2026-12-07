@@ -309,14 +309,15 @@ def create_symlinks(
             hint = f"{chosen.where} gives {chosen.target}; pass --repoint to use it"
             done("kept", hint)
         else:
-            notes = list(res.notes)
-            if chosen.source == "given":
-                remember(chosen, symlink, setting, notes)
             try:
                 _make(root / symlink.path, chosen.target, replace=is_symlink)
             except OSError as exc:
                 done("failed", f"the symlink could not be made: {exc}")
                 continue
+            # Saved only once the symlink is made, so a failed run leaves no root
+            notes = list(res.notes)
+            if chosen.source == "given":
+                remember(chosen, symlink, setting, notes)
             action = "repointed" if is_symlink else "created"
             done(action, chosen.where, *notes, source=chosen.source)
     return CheckoutReport(
