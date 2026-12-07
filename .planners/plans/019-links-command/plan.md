@@ -1,7 +1,7 @@
 ---
 id: 19
 slug: links-command
-status: implemented
+status: active
 branch: feature/019-links-command
 created: 2026-12-07T13:19:11-08:00
 concluded:
@@ -209,6 +209,7 @@ resolves through the user's setting or not at all.
   - A shared drive: two Windows drives are Drive mounts for two accounts, and both are members of the drive, so detection found two matches. With no terminal, create left the link unresolved, listed both, and named the two ways to choose. So detection alone does not settle a shared drive on a machine with two accounts that share it; the first run asks once and the answer is saved
   - Still not verified: macOS, a real dropped mount (the mount was back up by this run), the drive-folder kind, and the prompt in a real terminal
 - **2026-12-07T13:48:37-08:00** — Implemented: 10 commits ahead of `dev`.
+- **2026-12-07T13:56:35-08:00** — Reactivated: back to active after review.
 
 ## Handoff
 
