@@ -20,18 +20,23 @@ from pkgskills import register
 from repotemplates import paths
 from repotemplates.check import check_fleet, check_repo
 from repotemplates.host import HOST
-from repotemplates.links.machine import Machine, SettingError, current_machine, is_dir
-from repotemplates.links.render import render_checkout, render_checkouts
-from repotemplates.links.resolve import expand
-from repotemplates.links.run import (
+from repotemplates.manifest import load_manifest
+from repotemplates.render import render_fleet, render_repo, render_upgrade
+from repotemplates.symlinks.machine import (
+    Machine,
+    SettingError,
+    current_machine,
+    is_dir,
+)
+from repotemplates.symlinks.render import render_checkout, render_checkouts
+from repotemplates.symlinks.resolve import expand
+from repotemplates.symlinks.run import (
     CheckoutReport,
     check_checkout,
     check_worktrees,
     create_links,
     repo_root,
 )
-from repotemplates.manifest import load_manifest
-from repotemplates.render import render_fleet, render_repo, render_upgrade
 from repotemplates.upgrade import UpgradePlan, apply, dirty, plan_stamp, plan_upgrade
 from repotemplates.versions import is_prerelease
 

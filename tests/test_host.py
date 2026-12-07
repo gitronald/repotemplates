@@ -15,7 +15,12 @@ from typer.testing import CliRunner
 from repotemplates.cli import app
 from repotemplates.host import HOST
 
-SKILLS = ("install-template", "install-renovatabot", "check-publishing", "setup-links")
+SKILLS = (
+    "install-template",
+    "install-renovatabot",
+    "check-publishing",
+    "setup-symlinks",
+)
 
 
 def test_spec_conformant() -> None:
@@ -65,7 +70,7 @@ def test_local_install_uses_uv_run(
     assert CliRunner().invoke(app, ["install", "--local"]).exit_code == 0
     stub = box.repo / ".claude/skills/install-template/SKILL.md"
     assert "uv run repotemplates skill install-template" in stub.read_text()
-    # setup-links acts on the repo it is run in, so --local is its route
-    links = (box.repo / ".claude/skills/setup-links/SKILL.md").read_text()
-    assert "uv run repotemplates skill setup-links" in links
+    # setup-symlinks acts on the repo it is run in, so --local is its route
+    links = (box.repo / ".claude/skills/setup-symlinks/SKILL.md").read_text()
+    assert "uv run repotemplates skill setup-symlinks" in links
     assert 'pkgskills-mode: "local"' in links

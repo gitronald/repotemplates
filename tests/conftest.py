@@ -15,8 +15,8 @@ import pytest
 from typer.testing import CliRunner
 
 from repotemplates.cli import app
-from repotemplates.links.machine import Machine
 from repotemplates.manifest import DirSource, Manifest, fingerprint
+from repotemplates.symlinks.machine import Machine
 
 # The make_repo fixture's type
 MakeRepo = Callable[..., Path]

@@ -7,9 +7,9 @@ import shlex
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from repotemplates.links.machine import Machine, load_setting
-from repotemplates.links.record import RECORD, Link, RecordError, load_record
-from repotemplates.links.resolve import (
+from repotemplates.symlinks.machine import Machine, load_setting
+from repotemplates.symlinks.record import RECORD, Link, RecordError, load_record
+from repotemplates.symlinks.resolve import (
     Asker,
     Candidate,
     Resolution,
@@ -17,7 +17,7 @@ from repotemplates.links.resolve import (
     resolve,
     root_of,
 )
-from repotemplates.links.state import (
+from repotemplates.symlinks.state import (
     BLOCKING,
     LinkState,
     checkouts,

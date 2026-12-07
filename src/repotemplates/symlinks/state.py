@@ -13,8 +13,8 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-from repotemplates.links.machine import DRIVE_MARKERS, is_dir
-from repotemplates.links.record import Link
+from repotemplates.symlinks.machine import DRIVE_MARKERS, is_dir
+from repotemplates.symlinks.record import Link
 
 __all__ = [
     "BLOCKING",

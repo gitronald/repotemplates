@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 from conftest import DRIVE, drive_mount, git_init, write
 
-from repotemplates.links.machine import (
+from repotemplates.symlinks.machine import (
     Machine,
     SettingError,
     current_machine,
@@ -23,9 +23,9 @@ from repotemplates.links.machine import (
     load_setting,
     save_root,
 )
-from repotemplates.links.record import Link, parse_record
-from repotemplates.links.resolve import Asker, Resolution, resolve, root_of
-from repotemplates.links.state import git_state, inspect_link
+from repotemplates.symlinks.record import Link, parse_record
+from repotemplates.symlinks.resolve import Asker, Resolution, resolve, root_of
+from repotemplates.symlinks.state import git_state, inspect_link
 
 SHARED = Link(
     path="data/external",

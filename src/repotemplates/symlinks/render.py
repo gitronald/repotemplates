@@ -5,8 +5,8 @@ from __future__ import annotations
 import shlex
 from collections.abc import Sequence
 
-from repotemplates.links.record import RECORD
-from repotemplates.links.run import CheckoutReport
+from repotemplates.symlinks.record import RECORD
+from repotemplates.symlinks.run import CheckoutReport
 
 __all__ = ["render_checkout", "render_checkouts"]
 

@@ -25,8 +25,8 @@ from conftest import (
 from typer.testing import CliRunner
 
 from repotemplates.cli import app
-from repotemplates.links.machine import Machine, load_setting, save_root
-from repotemplates.links.record import Link
+from repotemplates.symlinks.machine import Machine, load_setting, save_root
+from repotemplates.symlinks.record import Link
 
 SHARED = Link(path="data/external", kind="shared-drive", folder="Data", drive=DRIVE)
 

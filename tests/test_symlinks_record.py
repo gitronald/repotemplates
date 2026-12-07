@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from repotemplates.links.record import (
+from repotemplates.symlinks.record import (
     RECORD,
     Link,
     RecordError,

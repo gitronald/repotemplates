@@ -1,5 +1,5 @@
 ---
-name: setup-links
+name: setup-symlinks
 description: Make, check, or repair a repo's gitignored links into cloud-synced folders (a Google Drive shared drive or shared folder, Dropbox) from its committed `.links.toml`. Use in a repo that has one, when a clone, worktree, or machine lacks a data link, when a path through one is missing, or to add a record.
 ---
 

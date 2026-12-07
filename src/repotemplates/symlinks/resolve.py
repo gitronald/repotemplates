@@ -17,7 +17,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-from repotemplates.links.machine import (
+from repotemplates.symlinks.machine import (
     Machine,
     Setting,
     SettingError,
@@ -26,8 +26,8 @@ from repotemplates.links.machine import (
     is_dir,
     save_root,
 )
-from repotemplates.links.record import Link
-from repotemplates.links.state import tilde
+from repotemplates.symlinks.record import Link
+from repotemplates.symlinks.state import tilde
 
 __all__ = [
     "Asker",

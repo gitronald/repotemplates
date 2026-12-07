@@ -27,7 +27,7 @@ HOST = Host(
         Skill(name="install-template", sources=("install-template/SKILL.md",)),
         Skill(name="install-renovatabot", sources=("install-renovatabot/SKILL.md",)),
         Skill(name="check-publishing", sources=("check-publishing/SKILL.md",)),
-        Skill(name="setup-links", sources=("setup-links/SKILL.md",)),
+        Skill(name="setup-symlinks", sources=("setup-symlinks/SKILL.md",)),
     ),
     render_cli=True,
     modes=("global", "local"),

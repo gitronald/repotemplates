@@ -16,7 +16,7 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from repotemplates.links.record import Link
+from repotemplates.symlinks.record import Link
 
 __all__ = [
     "DRIVE_MARKERS",
