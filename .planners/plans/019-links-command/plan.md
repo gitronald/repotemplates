@@ -1,8 +1,8 @@
 ---
 id: 19
 slug: links-command
-status: draft
-branch:
+status: active
+branch: feature/019-links-command
 created: 2026-12-07T13:19:11-08:00
 concluded:
 pr:
@@ -189,6 +189,14 @@ resolves through the user's setting or not at all.
 - The macOS locations, which are from documentation and one existing skill's text, not
   from a machine
 - Dropbox's config file as the way to find its folder on each platform
+
+## Log
+
+- **2026-12-07T13:24:00-08:00** — Activated.
+  - Branch: `feature/019-links-command`
+  - Base: `dev` at `71f825c`
+  - Worktree: `.worktrees/019-links-command`
+  - PR: pending
 
 ## Handoff
 
