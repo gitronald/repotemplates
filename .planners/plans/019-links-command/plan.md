@@ -204,6 +204,10 @@ resolves through the user's setting or not at all.
   - Surprises: an ignore line with a trailing slash does not cover a symlink, because git sees a symlink as a file, so the command suggests an anchored line with no trailing slash and the README says why
   - Gaps: install with the local option writes every bundled skill's stub, not one. The local stub calls the package through the repo's own environment, so the skill route needs the package there, while the command alone runs anywhere through uvx. That falls short of the plan's claim that the skill ships with any repo that needs it
   - Not verified: macOS detection; Dropbox's config on a real install on any platform; detection over real WSL drive mounts, and what a real dropped mount returns; the drive-folder kind against a real shared folder; the prompt in a real terminal; whether each commit before the last passes on its own. Commit 43b1793 was made while a test was failing, a piped test run having hidden it; the test has passed since and the cause was not proven
+- **2026-12-07T13:48:32-08:00** — Tried on a real WSL machine at cde6b62, from a scratch repo with the user's setting pointed at an empty scratch directory. This narrows two of the items listed as not verified.
+  - Dropbox: detection found the Dropbox folder through the Windows copy of its config, and create made the link; check then reported ok
+  - A shared drive: two Windows drives are Drive mounts for two accounts, and both are members of the drive, so detection found two matches. With no terminal, create left the link unresolved, listed both, and named the two ways to choose. So detection alone does not settle a shared drive on a machine with two accounts that share it; the first run asks once and the answer is saved
+  - Still not verified: macOS, a real dropped mount (the mount was back up by this run), the drive-folder kind, and the prompt in a real terminal
 
 ## Handoff
 
