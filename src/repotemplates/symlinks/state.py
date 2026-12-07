@@ -46,6 +46,10 @@ STATES = (
 )
 # What a .gitignore pattern reads specially inside a path
 _GLOB = re.compile(r"[\\\[\]*?]")
+# Directories that hold mount points, and ones that hold them a level down,
+# under a folder per user. A dropped mount leaves its mount point empty
+MOUNT_DIRS = (Path("/mnt"), Path("/media"), Path("/Volumes"))
+USER_MOUNT_DIRS = (Path("/media"), Path("/run/media"))
 # Something other than a symlink holds the path: never moved or deleted
 BLOCKING = ("real-directory", "file", "parent-link")
 
@@ -62,9 +66,11 @@ class SymlinkState:
 
 
 def tilde(raw: str) -> bool:
-    """A path with a ``~`` that was never expanded, which names a directory
-    called ``~``."""
-    return any(part.startswith("~") for part in PurePosixPath(raw).parts)
+    """A path with a leading ``~`` that was never expanded, which names a
+    directory called ``~`` beside the symlink. A ``~`` further down the path
+    is a folder's own name."""
+    parts = PurePosixPath(raw).parts
+    return bool(parts) and parts[0].startswith("~")
 
 
 def _parent_link(root: Path, symlink: Symlink) -> Path | None:
@@ -94,14 +100,19 @@ def _empty(path: Path) -> bool:
         return False
 
 
+def _mount_point(path: Path) -> bool:
+    """Whether ``path`` is where a mount belongs."""
+    return path.parent in MOUNT_DIRS or path.parent.parent in USER_MOUNT_DIRS
+
+
 def _absent(target: Path) -> SymlinkState:
     """A target that does not exist: a dropped mount, or a wrong path.
 
     Under a Google Drive mount, the mount is down when its root holds neither
     ``Shared drives`` nor ``My Drive``, and otherwise answers. Elsewhere, an
-    empty directory as the nearest existing ancestor is what a dropped mount
+    empty mount point as the nearest existing ancestor is what a dropped mount
     leaves. Anything else is a path that does not exist under a mount that
-    answers.
+    answers, an ordinary empty folder included.
     """
     nearest = _nearest(target)
     missing = SymlinkState(
@@ -119,11 +130,20 @@ def _absent(target: Path) -> SymlinkState:
             return SymlinkState(
                 "mount-down", str(target), detail=(f"the drive is not mounted: {why}",)
             )
-    if nearest != Path(nearest.anchor) and is_dir(nearest) and _empty(nearest):
+    if is_dir(nearest) and _empty(nearest):
+        if _mount_point(nearest):
+            return SymlinkState(
+                "mount-down",
+                str(target),
+                detail=(f"{nearest} is empty, as a mount that dropped leaves it",),
+            )
         return SymlinkState(
-            "mount-down",
+            "target-missing",
             str(target),
-            detail=(f"{nearest} is empty, as a mount that dropped leaves it",),
+            detail=(
+                f"the target does not exist; {nearest}, the nearest folder "
+                "that does, is empty",
+            ),
         )
     return missing
 

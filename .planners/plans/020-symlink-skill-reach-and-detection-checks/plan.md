@@ -64,6 +64,13 @@ at the close:
 12. A `git` failure other than "not a repository" reads as `no git`, which skips the
     ignore guard. Not reproduced
 
+Items 9 and 10 were fixed on `dev` on 2026-12-07, each with tests, and are closed here.
+For 9, an empty folder counts as a dropped mount only where a mount belongs: directly
+under `/mnt`, `/media`, or `/Volumes`, or under a user's folder in `/media` or
+`/run/media`. Any other empty folder above a missing target is `target-missing`. That
+list of places is a judgement, and item 6 checks it against a real dropped mount. For
+10, only a leading `~` in a symlink's stored target counts as unexpanded.
+
 ### Known from plan 019's run on one WSL machine
 
 A machine with two Drive accounts mounted, both members of one shared drive, gets two

@@ -354,9 +354,9 @@ Each symlink gets a state:
 |---|---|
 | `ok` | a symlink whose target holds something, and every `expect` path |
 | `missing` | nothing at the path |
-| `mount-down` | the target's mount is not there: a Drive mount with neither `Shared drives` nor `My Drive`, an empty folder where a mount was, or a mount that answers with an error |
+| `mount-down` | the target's mount is not there: a Drive mount with neither `Shared drives` nor `My Drive`, an empty mount point (a folder directly under `/mnt`, `/media`, or `/Volumes`, or under a user's folder in `/media` or `/run/media`), or a mount that answers with an error |
 | `target-missing` | the mount answers, and the path under it does not exist; or the symlink loops back on itself |
-| `tilde` | the symlink's target has a `~` that was never expanded |
+| `tilde` | the symlink's target starts with a `~` that was never expanded |
 | `not-a-directory`, `empty`, `expect-failed` | the target is a file, holds nothing, or lacks an `expect` path |
 | `real-directory`, `file`, `parent-link` | something else is in the way: a directory, a file, or a symlink above the path |
 

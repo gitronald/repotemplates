@@ -86,13 +86,13 @@ def root_of(target: Path, symlink: Symlink) -> Path | None:
 
 def expand(value: str, machine: Machine) -> Path | None:
     """A path from the setting or an answer, with a leading ``~`` expanded;
-    None unless it is then absolute."""
+    None unless it is then absolute (``~someone/x`` is not)."""
     value = value.strip()
     if value == "~" or value.startswith("~/"):
         path = machine.home / value[2:]
     else:
         path = Path(value)
-    return path if path.is_absolute() and not tilde(str(path)) else None
+    return path if path.is_absolute() else None
 
 
 def _from_checkouts(

@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 from conftest import DRIVE, drive_mount, git_init, write
 
+from repotemplates.symlinks import state
 from repotemplates.symlinks.machine import (
     Machine,
     SettingError,
@@ -24,7 +25,13 @@ from repotemplates.symlinks.machine import (
     save_root,
 )
 from repotemplates.symlinks.record import Symlink, parse_record
-from repotemplates.symlinks.resolve import Asker, Resolution, resolve, root_of
+from repotemplates.symlinks.resolve import (
+    Asker,
+    Resolution,
+    expand,
+    resolve,
+    root_of,
+)
 from repotemplates.symlinks.state import git_state, ignore_line, inspect_symlink
 
 SHARED = Symlink(
@@ -227,6 +234,18 @@ def test_unexpanded_tilde(repo: Path) -> None:
     assert found.state == "tilde" and "never expanded" in found.detail[0]
 
 
+def test_a_folder_named_with_a_tilde_is_not_an_unexpanded_one(
+    repo: Path, tmp_path: Path, machine: Machine
+) -> None:
+    # Only a leading ~ is one the shell never expanded; ~archive further down
+    # the path is a folder's real name
+    write(tmp_path / "~archive" / "Data", "README.md", "x")
+    symlink_to(repo, tmp_path / "~archive" / "Data")
+    assert inspect_symlink(repo, SHARED).state == "ok"
+    assert expand(str(tmp_path / "~archive"), machine) == tmp_path / "~archive"
+    assert expand("~someone/drive", machine) is None
+
+
 def test_empty_and_expect_failed_and_not_a_directory(
     repo: Path, tmp_path: Path
 ) -> None:
@@ -266,13 +285,37 @@ def test_a_symlink_loop_is_not_a_dropped_mount(repo: Path) -> None:
     assert found.state == "target-missing" and "loops" in found.detail[0]
 
 
-def test_empty_mount_point_outside_drive_is_down(repo: Path, tmp_path: Path) -> None:
+def test_empty_mount_point_outside_drive_is_down(
+    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(state, "MOUNT_DIRS", (tmp_path,))
     (tmp_path / "box-mount").mkdir()
     symlink_to(repo, tmp_path / "box-mount" / "Team" / "Data")
     found = inspect_symlink(repo, SHARED)
     assert found.state == "mount-down" and "is empty" in found.detail[0]
     write(tmp_path / "box-mount", "Other/x", "x")
     assert inspect_symlink(repo, SHARED).state == "target-missing"
+
+
+def test_empty_user_mount_point_is_down(
+    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(state, "USER_MOUNT_DIRS", (tmp_path,))
+    (tmp_path / "someone" / "disk").mkdir(parents=True)
+    symlink_to(repo, tmp_path / "someone" / "disk" / "Team" / "Data")
+    assert inspect_symlink(repo, SHARED).state == "mount-down"
+
+
+def test_empty_directory_that_is_no_mount_point_is_a_wrong_path(
+    repo: Path, tmp_path: Path
+) -> None:
+    # An ordinary empty folder above a missing target is a wrong path, and not
+    # what a dropped mount leaves: no mount belongs there
+    (tmp_path / "projects" / "old").mkdir(parents=True)
+    symlink_to(repo, tmp_path / "projects" / "old" / "Team" / "Data")
+    found = inspect_symlink(repo, SHARED)
+    assert found.state == "target-missing"
+    assert "is empty" in found.detail[0]
 
 
 def test_git_state(repo: Path) -> None:
