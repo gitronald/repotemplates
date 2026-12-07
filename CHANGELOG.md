@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-07
+
 ### Added
 
 - A `symlink` command group that makes a repo's gitignored symlinks into
