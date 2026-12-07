@@ -132,6 +132,40 @@ def test_a_link_elsewhere_is_repointed_only_on_request(
     assert (old / "README.md").is_file()
 
 
+def test_a_failed_repoint_leaves_no_temporary_symlink(
+    symlink_repo: Path,
+    cli_machine: Machine,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    drive_mount(cli_machine)
+    old = tmp_path / "old"
+    write(old, "README.md", "old\n")
+    (symlink_repo / "data").mkdir()
+    os.symlink(old, symlink_repo / "data/external")
+
+    def refuse(src: object, dst: object) -> None:
+        raise OSError("rename refused")
+
+    monkeypatch.setattr("repotemplates.symlinks.run.os.replace", refuse)
+    code, report = as_json("symlink", "create", str(symlink_repo), "--repoint")
+    symlink = symlink_of(report)
+    assert code == 0 and symlink["action"] == "failed"
+    assert "rename refused" in str(symlink["detail"])
+    assert os.readlink(symlink_repo / "data/external") == str(old)
+    assert tree(symlink_repo / "data") == ["external"]
+
+
+def test_a_symlinked_parent_gets_no_ignore_line(
+    symlink_repo: Path, tmp_path: Path
+) -> None:
+    (tmp_path / "synced").mkdir()
+    os.symlink(tmp_path / "synced", symlink_repo / "data")
+    code, out = run_cli("symlink", "check", str(symlink_repo))
+    assert code == 1 and "parent-link" in out and "data is a symlink" in out
+    assert "to .gitignore" not in out
+
+
 def test_a_real_directory_stops_the_link(
     symlink_repo: Path, cli_machine: Machine
 ) -> None:
@@ -321,5 +355,5 @@ def test_a_tracked_link_is_reported(symlink_repo: Path, tmp_path: Path) -> None:
     "argv",
     [["symlink", "check", "does-not-exist"], ["symlink", "create", "does-not-exist"]],
 )
-def test_symlinks_usage_errors_exit_2(argv: list[str]) -> None:
+def test_symlinks_usage_errors_exit_2(argv: list[str], cli_machine: Machine) -> None:
     assert run_cli(*argv)[0] == 2

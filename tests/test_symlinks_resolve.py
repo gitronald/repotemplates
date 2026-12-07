@@ -25,7 +25,7 @@ from repotemplates.symlinks.machine import (
 )
 from repotemplates.symlinks.record import Symlink, parse_record
 from repotemplates.symlinks.resolve import Asker, Resolution, resolve, root_of
-from repotemplates.symlinks.state import git_state, inspect_symlink
+from repotemplates.symlinks.state import git_state, ignore_line, inspect_symlink
 
 SHARED = Symlink(
     path="data/external",
@@ -260,6 +260,12 @@ def test_dropped_mount_is_not_a_wrong_path(repo: Path, machine: Machine) -> None
     assert inspect_symlink(repo, replace(SHARED, path="d3")).state == "mount-down"
 
 
+def test_a_symlink_loop_is_not_a_dropped_mount(repo: Path) -> None:
+    symlink_to(repo, "external")
+    found = inspect_symlink(repo, SHARED)
+    assert found.state == "target-missing" and "loops" in found.detail[0]
+
+
 def test_empty_mount_point_outside_drive_is_down(repo: Path, tmp_path: Path) -> None:
     (tmp_path / "box-mount").mkdir()
     symlink_to(repo, tmp_path / "box-mount" / "Team" / "Data")
@@ -281,6 +287,17 @@ def test_git_state(repo: Path) -> None:
     write(repo, ".gitignore", "")
     subprocess.run(["git", "add", "data/external"], cwd=repo, check=True)
     assert git_state(repo, SHARED, in_git=True) == "tracked"
+
+
+@pytest.mark.parametrize("path", ["d/x[1]", "d/a*b", "d/a?b", "d/a\\b", "d/a b "])
+def test_ignore_line_matches_a_path_a_pattern_reads_specially(
+    repo: Path, path: str
+) -> None:
+    symlink = replace(SHARED, path=path)
+    git_init(repo, ignore=ignore_line(symlink) + "\n")
+    assert git_state(repo, symlink, in_git=True) == "ignored"
+    # The line names that path and no other the pattern would have matched
+    assert git_state(repo, replace(SHARED, path="d/x1"), in_git=True) == "not ignored"
 
 
 # Resolution
@@ -434,6 +451,16 @@ def test_three_bad_answers_are_reported(machine: Machine) -> None:
     res = run(SHARED, machine, ask=ask)
     assert res.chosen is None and not res.skipped and len(asked) == 3
     assert any("no usable answer after 3 tries: c is not" in n for n in res.notes)
+
+
+def test_a_digit_int_refuses_is_an_answer_not_a_crash(machine: Machine) -> None:
+    drive_mount(machine, "x")
+    drive_mount(machine, "y")
+    # A superscript two is a digit to str.isdigit and not to int
+    ask, asked = answers("\u00b2", "")
+    res = run(SHARED, machine, ask=ask)
+    assert res.chosen is None and res.skipped and len(asked) == 2
+    assert "is not an absolute path" in asked[1]
 
 
 def test_without_a_terminal_nothing_is_asked(machine: Machine) -> None:

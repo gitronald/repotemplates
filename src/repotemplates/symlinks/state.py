@@ -7,7 +7,9 @@ every later check pass on nothing.
 
 from __future__ import annotations
 
+import errno
 import os
+import re
 import stat
 import subprocess
 from dataclasses import dataclass
@@ -42,6 +44,8 @@ STATES = (
     "file",
     "parent-link",
 )
+# What a .gitignore pattern reads specially inside a path
+_GLOB = re.compile(r"[\\\[\]*?]")
 # Something other than a symlink holds the path: never moved or deleted
 BLOCKING = ("real-directory", "file", "parent-link")
 
@@ -164,6 +168,13 @@ def inspect_symlink(root: Path, symlink: Symlink) -> SymlinkState:
         found = _absent(target)
         return SymlinkState(found.state, found.target, raw, found.detail)
     except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            return SymlinkState(
+                "target-missing",
+                str(target),
+                raw,
+                ("the symlink loops back on itself",),
+            )
         return SymlinkState(
             "mount-down",
             str(target),
@@ -209,9 +220,13 @@ def ignore_line(symlink: Symlink) -> str:
     """The ``.gitignore`` line that keeps the symlink out of git.
 
     Anchored and with no trailing slash: git sees a symlink as a file, so
-    ``data/external/`` would not match it.
+    ``data/external/`` would not match it. What a pattern reads specially (a
+    glob character, a backslash, a trailing space) is escaped, so the line
+    matches the path itself.
     """
-    return f"/{symlink.path}"
+    escaped = _GLOB.sub(r"\\\g<0>", symlink.path)
+    stripped = escaped.rstrip(" ")
+    return "/" + stripped + "\\ " * (len(escaped) - len(stripped))
 
 
 def git_state(root: Path, symlink: Symlink, in_git: bool) -> str:

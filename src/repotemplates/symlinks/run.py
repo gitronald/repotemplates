@@ -125,6 +125,9 @@ def _report(
     source: str | None = None,
     extra: tuple[str, ...] = (),
 ) -> SymlinkReport:
+    # Below a symlinked directory git cannot say whether the path is ignored,
+    # so an ignore line is not what the row needs
+    hint = () if found.state == "parent-link" else _git_detail(symlink, git)
     return SymlinkReport(
         path=symlink.path,
         kind=symlink.kind,
@@ -135,7 +138,7 @@ def _report(
         target=found.target,
         action=action,
         source=source,
-        detail=(*found.detail, *_git_detail(symlink, git), *extra),
+        detail=(*found.detail, *hint, *extra),
     )
 
 
@@ -200,7 +203,11 @@ def _make(path: Path, target: Path, *, replace: bool) -> None:
     if tmp.is_symlink():
         tmp.unlink()
     os.symlink(target, tmp, target_is_directory=True)
-    os.replace(tmp, path)
+    try:
+        os.replace(tmp, path)
+    except OSError:
+        tmp.unlink(missing_ok=True)
+        raise
 
 
 def _unresolved(

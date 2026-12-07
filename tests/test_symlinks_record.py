@@ -131,6 +131,8 @@ def test_refuses_a_machine_path_in_expect() -> None:
         (SHARED.replace('"data/external"', '"../data"'), "climbs out with .."),
         (SHARED.replace('"data/external"', '"data\\\\ext"'), "uses \\"),
         (SHARED.replace('"data/external"', '".git/x"'), "inside .git"),
+        # The same directory where the filesystem ignores case
+        (SHARED.replace('"data/external"', '".GIT/x"'), "inside .git"),
         (SHARED.replace('"data/external"', '""'), 'path "" is empty'),
         (SHARED.replace('"Example Team Drive"', '"a/b"'), "not a single name"),
         (SHARED.replace("expect = [", "required = 1\nexpect = ["), "not true or"),

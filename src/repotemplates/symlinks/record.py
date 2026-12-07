@@ -202,7 +202,9 @@ def _parse_symlink(
             bad(key, f"{_show(value)} {why}; {_hint(key, kind)}")
         elif norm is not None:
             fields[key] = norm
-    if (path := fields.get("path")) is not None and path.split("/")[0] == ".git":
+    if (path := fields.get("path")) is not None and path.split("/")[
+        0
+    ].lower() == ".git":
         bad("path", f"{_show(path)} is inside .git")
 
     required = raw.get("required", True)

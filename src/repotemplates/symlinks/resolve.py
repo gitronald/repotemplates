@@ -228,7 +228,8 @@ def _ask(
         text = ask("\n".join([*([problem] if problem else []), *lines])).strip()
         if not text:
             return None, ""
-        if text.isdigit() and 1 <= int(text) <= len(matches):
+        # ASCII only: isdigit() is true of characters int() refuses
+        if text.isascii() and text.isdigit() and 1 <= int(text) <= len(matches):
             chosen = matches[int(text) - 1]
             return Candidate(chosen.target, "asked", chosen.where, chosen.root), ""
         candidate, problem = _answer(symlink, text, machine)
