@@ -253,11 +253,14 @@ def git_state(root: Path, symlink: Symlink, in_git: bool) -> str:
     """ignored, not ignored, tracked, or no git."""
     if not in_git:
         return "no git"
-    tracked = _git(root, "ls-files", "--", symlink.path)
+    # Literal: a glob character in the path must not match another tracked file
+    tracked = _git(root, "--literal-pathspecs", "ls-files", "--", symlink.path)
     if tracked is not None and tracked.stdout.strip():
         return "tracked"
-    # check-ignore answers for an absent path, and treats a symlink as a file
-    ignored = _git(root, "check-ignore", "-q", "--", symlink.path)
+    # check-ignore answers for an absent path, and treats a symlink as a file.
+    # It reads the path as a pattern too, and says nothing of one that matches
+    # a tracked file; the path itself is not tracked, so the index is left out
+    ignored = _git(root, "check-ignore", "-q", "--no-index", "--", symlink.path)
     if ignored is not None and ignored.returncode == 0:
         return "ignored"
     return "not ignored"

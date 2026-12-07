@@ -354,6 +354,15 @@ def test_ignore_line_matches_a_path_a_pattern_reads_specially(
     assert git_state(repo, replace(SHARED, path="d/x1"), in_git=True) == "not ignored"
 
 
+def test_a_glob_in_the_path_does_not_read_another_file_as_tracked(
+    repo: Path,
+) -> None:
+    symlink = replace(SHARED, path="d/a*b")
+    write(repo, "d/a1b", "x")
+    git_init(repo, ignore=ignore_line(symlink) + "\n", track=("d/a1b",))
+    assert git_state(repo, symlink, in_git=True) == "ignored"
+
+
 # Resolution
 
 
