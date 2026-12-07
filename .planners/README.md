@@ -3,7 +3,6 @@
 | # | Plan | Status | Concluded | PR |
 |---|---|---|---|---|
 | 019 | [Add a links command that sets up a repo's symlinks into cloud-synced folders](plans/019-links-command/plan.md) | active | — | [#81](https://github.com/gitronald/repotemplates/pull/81) |
-| 019 | [Add a links command that sets up a repo's symlinks into cloud-synced folders](plans/019-links-command/plan.md) | active | — | — |
 | 020 | [Ship the setup-symlinks skill to any repo and check symlink detection on real machines](plans/020-symlink-skill-reach-and-detection-checks/plan.md) | draft | — | — |
 | 018 | [Check the release tag against the package version before publishing](plans/018-publish-tag-version-check/plan.md) | draft | — | — |
 | 011 | [Ship multiple templates: python-package, bash, and python-workspace](plans/011-multiple-templates/plan.md) | draft | — | — |
