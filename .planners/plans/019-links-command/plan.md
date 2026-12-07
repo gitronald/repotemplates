@@ -194,15 +194,24 @@ resolves through the user's setting or not at all.
 
 State: draft. Nothing is implemented.
 
+Questions 1 to 4 and 6 were answered on 2026-12-07 with the option each proposed, when
+the owner asked for the plan to be implemented. Each answer is beside its question.
+
 Open questions, numbered once:
 
-1. The record's file name, and a file of its own (proposed) or a `pyproject.toml` table
+1. The record's file name, and a file of its own (proposed) or a `pyproject.toml` table.
+   **Answered 2026-12-07:** a file of its own, `.links.toml` at the repo root
 2. The command's shape: a `links` group with `check` and `create` (proposed), or one
-   command with a flag
-3. Where the user's setting lives, and its format
+   command with a flag. **Answered 2026-12-07:** the group
+3. Where the user's setting lives, and its format. **Answered 2026-12-07:** TOML, at
+   `repotemplates/links.toml` under `$XDG_CONFIG_HOME`, or under `.config` in the home
+   directory when that is unset, on every platform, so no dependency is added to find it
 4. `expect` as a list of paths (proposed) or a command the repo supplies. Paths are
-   simpler and run no code from the record
+   simpler and run no code from the record. **Answered 2026-12-07:** paths
 5. Whether `repotemplates check` also reports link state for a repo that has a record
-6. How the `drive-folder` kind resolves for the folder's owner, who has no shortcut
+6. How the `drive-folder` kind resolves for the folder's owner, who has no shortcut.
+   **Answered 2026-12-07, for the first version:** through another checkout's link,
+   the user's setting, or asking, for the owner and for everyone else. Detection of a
+   shortcut target by id is not built until it is checked from a second account
 
-Next: question 1 to 4 with the owner, then step 2.
+Next: activate and implement, from step 2 of the order. Question 5 stays open.
