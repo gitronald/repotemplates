@@ -210,6 +210,13 @@ resolves through the user's setting or not at all.
   - Still not verified: macOS, a real dropped mount (the mount was back up by this run), the drive-folder kind, and the prompt in a real terminal
 - **2026-12-07T13:48:37-08:00** — Implemented: 10 commits ahead of `dev`.
 - **2026-12-07T13:56:35-08:00** — Reactivated: back to active after review.
+- **2026-12-07T14:03:21-08:00** — Review round, first change: renamed the feature from links to symlink, so the names say what it makes. Commits 99a4644 (moves) and f59081c (names and prose); checks re-run by the session at f59081c: ruff clean, pyrefly 0 errors, pytest 289 passed.
+  - The names now: the command group is symlink, with check and create. The record is a dot-file named symlinks.toml at the repo root, with a symlink table per entry. The user's setting is symlinks.toml in the package's config folder. The skill is setup-symlinks. The package directory and the test files carry the same name
+  - The command is singular and the file plural, as git has submodule and its gitmodules file
+  - No alias and no fallback for the old names, set by the owner: nothing had been released
+  - The plan's text above, its slug, and the branch keep the old name, since a spec is left as written and a slug is fixed. Read links in the spec as symlink
+  - Changed for a caller: the JSON report's array of entries is keyed symlinks, and the target option's help reads PATH=FOLDER
+  - Not verified: a local skill install was not re-run by hand under the new skill name; the suite's local-install test covers it
 
 ## Handoff
 
