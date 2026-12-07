@@ -47,6 +47,17 @@ To check, since plan 019 could only try them with stand-in directories:
 8. The prompt in a real terminal: two matches, a choice, and the answer saved to the
    user's setting
 
+Added 2026-12-07, from plan 019's review gate. Each changes a check, so none was fixed
+at the close:
+
+9. Outside a Drive mount, any empty directory above a missing target reads as
+   `mount-down`
+10. A real folder whose name starts with `~` reads as an unexpanded `~`, and no route
+    can link it
+11. A permission error at a symlink's path ends in a traceback. Not reproduced
+12. A `git` failure other than "not a repository" reads as `no git`, which skips the
+    ignore guard. Not reproduced
+
 ### Known from plan 019's run on one WSL machine
 
 A machine with two Drive accounts mounted, both members of one shared drive, gets two
