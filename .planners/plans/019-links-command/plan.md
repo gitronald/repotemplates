@@ -198,6 +198,12 @@ resolves through the user's setting or not at all.
   - Worktree: `.worktrees/019-links-command`
   - PR: pending
 - **2026-12-07T13:47:52-08:00** — PR opened: https://github.com/gitronald/repotemplates/pull/81
+- **2026-12-07T13:48:02-08:00** — Implemented steps 2 to 6 in seven commits, a099fca to 72f1b8e, by a delegated agent; checks re-run by the session at 72f1b8e: ruff clean, pyrefly 0 errors, pytest 289 passed.
+  - What was done: the record and its validation, the user's setting and detection, link states, resolution, links check and links create, the setup-links skill, README and CHANGELOG. The code is a links package beside cli.py with one module per piece
+  - Departures from the spec: create takes a target option of the form LINK=FOLDER, since a session has no terminal to answer a prompt in. The setting has a per-folder table for Dropbox, read and never written. Saving an answer rewrites the setting file and drops its comments. check reads links and does not resolve targets, so a link pointing somewhere else is reported by create. Exit 1 covers any required link that is not ok, which includes one git does not ignore. Other checkouts means every checkout, main first, and a disagreement is asked about. expect is optional. The repo's own guidance file was updated to list the new command and skill, which the plan did not name
+  - Surprises: an ignore line with a trailing slash does not cover a symlink, because git sees a symlink as a file, so the command suggests an anchored line with no trailing slash and the README says why
+  - Gaps: install with the local option writes every bundled skill's stub, not one. The local stub calls the package through the repo's own environment, so the skill route needs the package there, while the command alone runs anywhere through uvx. That falls short of the plan's claim that the skill ships with any repo that needs it
+  - Not verified: macOS detection; Dropbox's config on a real install on any platform; detection over real WSL drive mounts, and what a real dropped mount returns; the drive-folder kind against a real shared folder; the prompt in a real terminal; whether each commit before the last passes on its own. Commit 43b1793 was made while a test was failing, a piped test run having hidden it; the test has passed since and the cause was not proven
 
 ## Handoff
 
