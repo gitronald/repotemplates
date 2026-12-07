@@ -149,11 +149,11 @@ def test_bad_setting_is_refused(machine: Machine, text: str, needle: str) -> Non
 
 
 def test_google_roots_under_wsl(machine: Machine) -> None:
-    drive_mount(machine, "g")
+    drive_mount(machine, "x")
     (machine.mnt_root / "c" / "Windows").mkdir(parents=True)
-    (machine.mnt_root / "h" / "My Drive").mkdir(parents=True)
+    (machine.mnt_root / "y" / "My Drive").mkdir(parents=True)
     (machine.mnt_root / "wsl" / "My Drive").mkdir(parents=True)  # not a drive letter
-    assert google_roots(machine) == [machine.mnt_root / "g", machine.mnt_root / "h"]
+    assert google_roots(machine) == [machine.mnt_root / "x", machine.mnt_root / "y"]
     assert google_roots(replace(machine, wsl=False)) == []
 
 
@@ -251,8 +251,8 @@ def test_dropped_mount_is_not_a_wrong_path(repo: Path, machine: Machine) -> None
     assert found.state == "target-missing"
     assert str(drive) in found.detail[0]
     # The mount is there but holds neither Shared drives nor My Drive: down
-    (machine.mnt_root / "h").mkdir()
-    link_to(repo, machine.mnt_root / "h" / "Shared drives" / DRIVE / "Data", "d2")
+    (machine.mnt_root / "y").mkdir()
+    link_to(repo, machine.mnt_root / "y" / "Shared drives" / DRIVE / "Data", "d2")
     found = inspect_link(repo, replace(SHARED, path="d2"))
     assert found.state == "mount-down" and "not mounted" in found.detail[0]
     # The mount's directory is gone altogether
@@ -382,16 +382,16 @@ def test_dropbox_per_folder_setting(machine: Machine, tmp_path: Path) -> None:
 
 
 def test_two_matches_are_never_guessed(machine: Machine) -> None:
-    drive_mount(machine, "g")
-    drive_mount(machine, "h")
+    drive_mount(machine, "x")
+    drive_mount(machine, "y")
     res = run(SHARED, machine)
     assert res.chosen is None
-    assert [m.target.parts[-4] for m in res.matches] == ["g", "h"]
+    assert [m.target.parts[-4] for m in res.matches] == ["x", "y"]
 
 
 def test_two_matches_are_asked_about_and_saved(machine: Machine) -> None:
-    drive_mount(machine, "g")
-    second = drive_mount(machine, "h")
+    drive_mount(machine, "x")
+    second = drive_mount(machine, "y")
     ask, asked = answers("2")
     res = run(SHARED, machine, ask=ask)
     assert target(res) == second / "Data"
@@ -442,9 +442,9 @@ def test_without_a_terminal_nothing_is_asked(machine: Machine) -> None:
 
 
 def test_a_drive_folder_is_not_detected(machine: Machine) -> None:
-    (machine.mnt_root / "g" / "My Drive" / "Example Folder").mkdir(parents=True)
+    (machine.mnt_root / "x" / "My Drive" / "Example Folder").mkdir(parents=True)
     assert run(FOLDER, machine).chosen is None
-    ask, asked = answers(str(machine.mnt_root / "g" / "My Drive" / "Example Folder"))
+    ask, asked = answers(str(machine.mnt_root / "x" / "My Drive" / "Example Folder"))
     res = run(FOLDER, machine, ask=ask)
     assert res.chosen is not None and 'Drive folder "Example Folder"' in asked[0]
     assert load_setting(machine.setting_path).root(FOLDER) == str(res.chosen.target)

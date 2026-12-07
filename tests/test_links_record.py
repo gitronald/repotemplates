@@ -85,9 +85,9 @@ def test_an_empty_record_has_no_links() -> None:
         ("~", "a home-directory path"),
         ("$HOME/Data", "a home-directory path"),
         ("%USERPROFILE%\\Data", "a home-directory path"),
-        ("G:\\Shared drives\\Data", "a drive letter"),
-        ("g:/Data", "a drive letter"),
-        ("/mnt/g/Shared drives/Data", "an absolute path"),
+        ("X:\\Shared drives\\Data", "a drive letter"),
+        ("x:/Data", "a drive letter"),
+        ("/mnt/x/Shared drives/Data", "an absolute path"),
         ("\\\\server\\share", "an absolute path"),
         ("Data/Raw", None),
     ],
@@ -99,11 +99,11 @@ def test_machine_path(value: str, why: str | None) -> None:
 @pytest.mark.parametrize(
     ("field", "value", "why"),
     [
-        ("folder", "/mnt/g/Shared drives/Example Team Drive/Data", "an absolute path"),
-        ("folder", "G:/Shared drives/Example Team Drive", "a drive letter"),
+        ("folder", "/mnt/x/Shared drives/Example Team Drive/Data", "an absolute path"),
+        ("folder", "X:/Shared drives/Example Team Drive", "a drive letter"),
         ("folder", "~/Example Team Drive/Data", "a home-directory path"),
         ("path", "/home/someone/repo/data", "an absolute path"),
-        ("drive", "G:", "a drive letter"),
+        ("drive", "X:", "a drive letter"),
         ("drive", "~/Example Team Drive", "a home-directory path"),
     ],
 )

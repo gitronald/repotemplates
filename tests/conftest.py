@@ -155,7 +155,7 @@ def machine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Machine:
     )
 
 
-def drive_mount(machine: Machine, letter: str = "g", folder: str = "Data") -> Path:
+def drive_mount(machine: Machine, letter: str = "x", folder: str = "Data") -> Path:
     """A Drive mount holding the shared drive; returns the drive's folder."""
     drive = machine.mnt_root / letter / "Shared drives" / DRIVE
     write(drive / folder, "README.md", "read me\n")

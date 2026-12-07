@@ -172,8 +172,8 @@ def test_without_a_terminal_an_unfound_link_names_the_command(
 def test_two_matches_without_a_terminal_are_listed(
     linked_repo: Path, cli_machine: Machine
 ) -> None:
-    g = drive_mount(cli_machine, "g")
-    h = drive_mount(cli_machine, "h")
+    g = drive_mount(cli_machine, "x")
+    h = drive_mount(cli_machine, "y")
     code, out = run_cli("links", "create", str(linked_repo))
     assert code == 1 and "unresolved" in out
     assert (
@@ -187,8 +187,8 @@ def test_a_terminal_is_asked_and_the_answer_saved(
     machine: Machine,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    drive_mount(machine, "g")
-    h = drive_mount(machine, "h")
+    drive_mount(machine, "x")
+    h = drive_mount(machine, "y")
     tty = replace(machine, interactive=True)
     monkeypatch.setattr("repotemplates.cli.current_machine", lambda: tty)
     result = CliRunner().invoke(
@@ -236,12 +236,12 @@ def test_a_record_with_a_machine_path_exits_2(
     write(
         linked_repo,
         ".links.toml",
-        LINK_RECORD.replace('"Data"', '"/mnt/g/Shared drives/Example Team Drive/Data"'),
+        LINK_RECORD.replace('"Data"', '"/mnt/x/Shared drives/Example Team Drive/Data"'),
     )
     for command in ("check", "create"):
         code, out = run_cli("links", command, str(linked_repo))
         assert code == 2
-        assert 'link 1 (data/external): folder "/mnt/g/' in out
+        assert 'link 1 (data/external): folder "/mnt/x/' in out
         assert "is an absolute path" in out
 
 

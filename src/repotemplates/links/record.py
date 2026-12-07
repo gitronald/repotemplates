@@ -109,7 +109,7 @@ def machine_path(value: str) -> str | None:
     """What makes ``value`` a place on one machine, or None.
 
     A home directory (``~``, ``$HOME``, ``%USERPROFILE%``), a drive letter
-    (``G:``), or an absolute path (``/``, ``\\``, a UNC share).
+    (``X:``), or an absolute path (``/``, ``\\``, a UNC share).
     """
     lowered = value.lower()
     if value.startswith("~") or any(var in lowered for var in _HOME_VARS):
