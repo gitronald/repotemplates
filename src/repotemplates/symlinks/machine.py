@@ -16,7 +16,7 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from repotemplates.symlinks.record import Symlink
+from repotemplates.symlinks.record import KINDS, Symlink
 
 __all__ = [
     "DRIVE_MARKERS",
@@ -33,8 +33,6 @@ __all__ = [
 
 # A Google Drive for desktop mount holds one or both at its root
 DRIVE_MARKERS = ("Shared drives", "My Drive")
-# The setting's tables, one per kind; each maps the symlink's key to a folder
-TABLES = ("shared-drive", "drive-folder", "dropbox")
 _WINDOWS_PATH = re.compile(r"^([A-Za-z]):[\\/](.*)$")
 _NOT_USERS = {"All Users", "Default", "Default User", "Public"}
 _HEADER = """\
@@ -116,7 +114,7 @@ class SettingError(Exception):
 
 @dataclass
 class Setting:
-    """The user's setting: for each kind, the symlink's key to a folder.
+    """The user's setting: a table per kind, each the symlink's key to a folder.
 
     ``shared-drive`` maps a drive's name to its folder, ``drive-folder`` a
     folder's id to the folder, and ``dropbox`` holds ``root``, the Dropbox
@@ -153,8 +151,8 @@ def _strings(path: Path, name: str, table: object) -> dict[str, str]:
 def _from_data(path: Path, data: Mapping[str, object]) -> Setting:
     setting = Setting(path)
     for name, value in data.items():
-        if name not in TABLES:
-            raise SettingError(f"{path}: {name} is not one of {', '.join(TABLES)}")
+        if name not in KINDS:
+            raise SettingError(f"{path}: {name} is not one of {', '.join(KINDS)}")
         if not isinstance(value, Mapping):
             raise SettingError(f"{path}: {name} is not a table")
         table: dict[str, object] = dict(value)
@@ -198,7 +196,7 @@ def _quote(text: str) -> str:
 
 def _render(setting: Setting) -> str:
     lines = [_HEADER.rstrip("\n")]
-    for name in TABLES:
+    for name in KINDS:
         entries = setting.tables.get(name, {})
         if entries:
             lines += ["", f"[{name}]"]
