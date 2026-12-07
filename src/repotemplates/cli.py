@@ -1,8 +1,9 @@
 """The repotemplates command line.
 
-``check``, ``upgrade``, ``stamp``, ``init``, ``path``, and ``version`` are
-defined here; ``skill`` and ``install`` come from :func:`pkgskills.register`,
-which mounts them from :data:`repotemplates.host.HOST`.
+``check``, ``upgrade``, ``stamp``, ``init``, ``path``, ``version``, and the
+``symlink`` group are defined here; ``skill`` and ``install`` come from
+:func:`pkgskills.register`, which mounts them from
+:data:`repotemplates.host.HOST`.
 """
 
 from __future__ import annotations
@@ -10,7 +11,7 @@ from __future__ import annotations
 import json
 import subprocess
 from enum import StrEnum
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Annotated
 
 import typer
@@ -21,6 +22,21 @@ from repotemplates.check import check_fleet, check_repo
 from repotemplates.host import HOST
 from repotemplates.manifest import load_manifest
 from repotemplates.render import render_fleet, render_repo, render_upgrade
+from repotemplates.symlinks.machine import (
+    Machine,
+    SettingError,
+    current_machine,
+    is_dir,
+)
+from repotemplates.symlinks.render import render_checkout, render_checkouts
+from repotemplates.symlinks.resolve import expand
+from repotemplates.symlinks.run import (
+    CheckoutReport,
+    check_checkout,
+    check_worktrees,
+    create_symlinks,
+    repo_root,
+)
 from repotemplates.upgrade import UpgradePlan, apply, dirty, plan_stamp, plan_upgrade
 from repotemplates.versions import is_prerelease
 
@@ -321,6 +337,131 @@ def init(
 def version() -> None:
     """Print the installed release."""
     typer.echo(paths.version())
+
+
+symlink_app = typer.Typer(
+    help="Make and check a repo's symlinks into cloud-synced folders.",
+    no_args_is_help=True,
+)
+app.add_typer(symlink_app, name="symlink")
+
+
+def _symlink_root(repo: Path | None) -> Path:
+    target = repo or Path(".")
+    _require_dir(target)
+    return repo_root(target)
+
+
+def _symlink_exit(reports: list[CheckoutReport]) -> None:
+    if any(r.problems for r in reports):
+        raise typer.Exit(2)
+    if not all(r.ok for r in reports):
+        raise typer.Exit(1)
+
+
+def _ask(question: str) -> str:
+    # On stderr, so --json output on stdout stays clean
+    return str(typer.prompt(question, default="", show_default=False, err=True))
+
+
+def _given(values: list[str], machine: Machine) -> dict[str, Path]:
+    given: dict[str, Path] = {}
+    for value in values:
+        path, sep, folder = value.partition("=")
+        target = expand(folder, machine) if sep else None
+        if not path or target is None:
+            raise typer.BadParameter(
+                f"{value}: give the symlink's path and an absolute folder, joined by ="
+            )
+        if not is_dir(target):
+            raise typer.BadParameter(f"{value}: {target} is not a folder")
+        given[str(PurePosixPath(path))] = target
+    return given
+
+
+@symlink_app.command("check")
+def symlink_check(
+    repo: Annotated[
+        Path | None, typer.Argument(help="Repo to check (default: .).")
+    ] = None,
+    worktrees: Annotated[
+        bool, typer.Option(help="Check every checkout of the repo, each on its own.")
+    ] = False,
+    as_json: Annotated[
+        bool,
+        typer.Option(
+            "--json", help="Print JSON: an object, or an array with --worktrees."
+        ),
+    ] = False,
+) -> None:
+    """Report each symlink the repo's .symlinks.toml records (read-only).
+
+    For each symlink: ok (a symlink whose target holds something and every expect
+    path), missing, mount-down, target-missing, tilde (a ~ never expanded),
+    not-a-directory, empty, expect-failed, or what is in the way
+    (real-directory, file, parent-link); and whether git ignores the path.
+    Exits 0 when every required symlink is ok, 1 when one is not, 2 on a usage
+    error or a record that cannot be used.
+    """
+    root = _symlink_root(repo)
+    reports = check_worktrees(root) if worktrees else [check_checkout(root)]
+    if as_json:
+        out = [r.to_dict() for r in reports] if worktrees else reports[0].to_dict()
+        typer.echo(json.dumps(out, indent=2))
+    else:
+        typer.echo(render_checkouts(reports))
+    _symlink_exit(reports)
+
+
+@symlink_app.command("create")
+def symlink_create(
+    repo: Annotated[
+        Path | None, typer.Argument(help="Repo to make symlinks in (default: .).")
+    ] = None,
+    repoint: Annotated[
+        bool,
+        typer.Option(help="Replace a symlink that points somewhere else."),
+    ] = False,
+    target: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--target",
+            help="PATH=FOLDER: point the symlink recorded at PATH to FOLDER, and "
+            "save its root to the setting. Repeatable.",
+        ),
+    ] = None,
+    as_json: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False,
+) -> None:
+    """Make each missing symlink the repo records, then check every symlink.
+
+    A symlink's folder is found in another checkout's symlink, then the user's
+    setting ($XDG_CONFIG_HOME/repotemplates/symlinks.toml), then the sync
+    clients' usual folders, then by asking on a terminal, which saves the
+    answer to the setting. More than one match is asked about, never guessed.
+    Something in the way, or a path git does not ignore, stops that symlink:
+    nothing is moved or deleted, and nothing is written inside a synced
+    folder. Exits 0 when every required symlink ends ok, 1 when one does not, 2
+    on a usage error or a record or setting that cannot be used.
+    """
+    root = _symlink_root(repo)
+    machine = current_machine()
+    given = _given(target or [], machine)
+    try:
+        report = create_symlinks(
+            root,
+            machine,
+            ask=_ask if machine.interactive else None,
+            repoint=repoint,
+            given=given,
+        )
+    except SettingError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(2) from exc
+    if as_json:
+        typer.echo(json.dumps(report.to_dict(), indent=2))
+    else:
+        typer.echo(render_checkout(report, create=True))
+    _symlink_exit([report])
 
 
 register(app, HOST)
