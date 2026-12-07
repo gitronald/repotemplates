@@ -5,7 +5,7 @@ status: active
 branch: feature/019-links-command
 created: 2026-12-07T13:19:11-08:00
 concluded:
-pr:
+pr: https://github.com/gitronald/repotemplates/pull/81
 ---
 
 # Add a links command that sets up a repo's symlinks into cloud-synced folders
@@ -197,6 +197,7 @@ resolves through the user's setting or not at all.
   - Base: `dev` at `71f825c`
   - Worktree: `.worktrees/019-links-command`
   - PR: pending
+- **2026-12-07T13:47:52-08:00** — PR opened: https://github.com/gitronald/repotemplates/pull/81
 
 ## Handoff
 
