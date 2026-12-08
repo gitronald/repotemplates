@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The template's `planners-index` hook runs `planners index . --after-merge`,
+  the form `planners install` has written since planners 0.19.0. A repo whose
+  hook already carries the option reads `current` in `repotemplates check`
+  instead of `one-off`, and `repotemplates upgrade` gives the option to a copy
+  of an earlier release.
+
 ## [0.21.0] - 2026-12-07
 
 ### Added
