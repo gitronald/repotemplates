@@ -1,0 +1,96 @@
+---
+id: 23
+slug: cli-version-and-build-permissions
+status: draft
+branch:
+created: 2026-12-08T03:17:38-08:00
+concluded:
+pr:
+---
+
+# Add a --version option to the scaffold CLI and read-only permissions to the publish build job
+
+## Plan
+
+### Goal
+
+Two small gaps in what the template ships, both found while a hand-built
+package was adopted at 0.21.1 and then released:
+
+1. **No `--version`.** The scaffold's `MODULE__NAME/cli.py` is a Typer app with
+   one `hello` command and no version option, and `MODULE__NAME/__init__.py` is
+   empty. A release check that runs `<command> --version` to confirm the
+   installed tool is at the release therefore fails on every scaffolded
+   package until its author adds the flag, and install-template never asks for
+   one: its sync matrix marks `MODULE__NAME/` as `never`.
+2. **The publish `build` job has no `permissions` block.** In
+   `template/.github/workflows/publish.yml` the `publish` job declares
+   `id-token: write` and `contents: read`, and the `build` job declares
+   nothing, so it runs with the repository's default token scope. `test.yml`
+   and `renovate.yml` both set `contents: read` at the top. A security review
+   of a release PR flagged it, and the adopting repo fixed its own copy, which
+   then reads `kept` against the template.
+
+### Decisions
+
+1. **The scaffold CLI gets a root `--version`.** A Typer callback, eager, that
+   prints `PROJECT__NAME <version>` and exits 0: the same shape as this
+   package's own `repotemplates --version`. The version is read from the
+   installed distribution's metadata (`importlib.metadata.version`), not from a
+   `__version__` constant, so there is one source (`pyproject.toml`) and
+   nothing for a release bump to keep in step. In a source tree that was never
+   installed, where there is no metadata, it prints `0+unknown`.
+2. **The output format is fixed: `<name> <version>` on one line**, the version
+   as PEP 440 writes it, with no `v` prefix. A check that reads it can then
+   match the release exactly. Say so in the scaffold's docstring and in
+   install-template.
+3. **The scaffold test covers it.** `tests/test_MODULE__NAME.py` gains a test
+   that `--version` exits 0 and prints the package name. Adding a callback
+   changes how the bare app runs (`runner.invoke(app)` with one command), so
+   the existing `test_hello` is re-read against it and adjusted if it must be.
+4. **An upgrade asks for the flag; it does not write it.** `MODULE__NAME/`
+   stays `never` in the sync matrix: the CLI is the repo's own code.
+   install-template gains a note for a **package** with a `[project.scripts]`
+   entry: run the command with `--version`; when it fails, add the option in
+   the repo's own CLI (the scaffold's callback is the reference, for Typer),
+   with a test, as a commit of its own, and name it in the PR body. A repo
+   whose CLI is not Typer, or that has no console script, is left alone and
+   the PR says so. `check` does not track it: it is behaviour, not a
+   template-owned file.
+5. **`build` takes `permissions: contents: read`**, at the job, beside the
+   `publish` job's own block. Job-level keeps each job's grant next to what it
+   does, and leaves `publish` as it is. It is a body change to `publish.yml`,
+   so a repo on the earlier copy reads `matches` and the mechanical pass
+   replaces it.
+6. **A repo that already added the block needs no question.** Its copy reads
+   `kept` at an earlier release, then `kept-behind` once this ships. When its
+   file equals the new template's, the upgrade drops the `keep` entry and the
+   row reads `current`. Check that `upgrade` and `stamp` do this, or say in
+   install-template that the reviewer does.
+
+### Order
+
+1. Scaffold: the callback in `template/MODULE__NAME/cli.py`, the test, and a
+   scaffolded project built and run to see `--version` print (`repotemplates
+   init` into a scratch directory, `uv run <name> --version`).
+2. `publish.yml`: the `permissions` block on `build`. Run the repo's own tests
+   for `check` and `upgrade`, which compare this file against every release.
+3. install-template: the `--version` note (decision 4) and, if needed, the
+   `keep` note (decision 6). The skill's text is
+   `src/repotemplates/prompts/install-template/SKILL.md`.
+4. A test for decision 6: a repo whose `publish.yml` holds the block and a
+   `keep` entry at 0.21.1 upgrades to `current` with the entry gone.
+5. `CHANGELOG.md` under `[Unreleased]`, and the `check-publishing` skill and
+   the trusted-publishers guide re-read for any line the `build` change makes
+   stale.
+6. Release as a patch. The next pass over the repos that carry the template
+   then takes the `publish.yml` change mechanically and the `--version` note
+   per package.
+
+### Out of scope
+
+- Adding `--version` to existing repos. That is each repo's own change, made
+  when it next takes a template release.
+- A `__version__` attribute on the scaffold package.
+- Plan 018's tag-against-version check in `publish.yml`. It edits the same
+  file; whichever lands second rebases on the first.
