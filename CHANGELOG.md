@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-07
+
+### Added
+
+- `repotemplates uninstall [SKILL]... [--local] --yes` removes the skill stubs
+  the install wrote, all of them or the named ones, and nothing it did not
+  write. Without `--yes` it lists what it would remove. In a repo that holds
+  all four stubs from an earlier `install --local`, uninstalling the other
+  three by name leaves `setup-symlinks` carried.
+
+### Changed
+
+- Requires `pkgskills` 0.8.0, which supplies `uninstall`. A stub's own check
+  and repair lines now put the skill's name before the options, and a local
+  install warns when the repo does not require `repotemplates`, since the
+  stub's `uv run repotemplates` then fails in a clone.
+
 ## [0.20.0] - 2026-12-07
 
 ### Added

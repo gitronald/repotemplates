@@ -115,15 +115,15 @@ wheels = [
 
 [[package]]
 name = "pkgskills"
-version = "0.7.0"
+version = "0.8.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pyyaml" },
     { name = "typer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/7e/52/a2d21cba9b28d1c7df44710428b6c5e905c016bb810e6d33b5e199f11108/pkgskills-0.7.0.tar.gz", hash = "sha256:0a630960ec61ecc40bff1e9fc149bed5e2044ba156bc74e949a38b20fef1b500", size = 98959, upload-time = "2026-12-08T05:55:31.5Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/29/0e/e713026b3e0c3c973f6c9fae722f1486b55af5c6af0cf210b4b3362a106a/pkgskills-0.8.0.tar.gz", hash = "sha256:8c527aff57552e4523faaef448db5e3b2e4d5459ce5e49836393a03fca7ef1d7", size = 106814, upload-time = "2026-12-08T06:57:16.477Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/3f/1b/ec946dc42caca7a5df32c880f69f2a8d0fe2befb90d72efcd119b7603ecd/pkgskills-0.7.0-py3-none-any.whl", hash = "sha256:d51a9bc19be3872382041e81354b9b8eb6f7ff698541757edd8c1bfafff08173", size = 85999, upload-time = "2026-12-08T05:55:30.386Z" },
+    { url = "https://files.pythonhosted.org/packages/5a/61/137a0c3257fd2ffdfcee33699b75774f0e77d00d3742e407dbf17a07854a/pkgskills-0.8.0-py3-none-any.whl", hash = "sha256:f33fe1adaede4edb66f7fd368ee89364a2a16f5f0350c43dce152092ceb5130a", size = 92558, upload-time = "2026-12-08T06:57:15.384Z" },
 ]
 
 [[package]]
@@ -442,7 +442,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "pkgskills", specifier = ">=0.7.0" },
+    { name = "pkgskills", specifier = ">=0.8.0" },
     { name = "typer", specifier = ">=0.29.0" },
 ]
 
