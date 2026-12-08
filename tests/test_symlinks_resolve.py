@@ -404,6 +404,32 @@ def test_another_checkout_comes_first(machine: Machine, tmp_path: Path) -> None:
     assert res.chosen.target == elsewhere
 
 
+def test_a_checkout_link_through_its_own_symlink_is_followed(
+    machine: Machine, tmp_path: Path
+) -> None:
+    drive = drive_mount(machine)
+    (drive / "Data" / "covers").mkdir()
+    main = git_init(tmp_path / "main")
+    os.symlink(drive / "Data", main / "store")
+    (main / "data").mkdir()
+    os.symlink("../store/covers", main / "data" / "external")
+    res = run(replace(SHARED, folder="Data/covers"), machine, others=[main])
+    # The folder itself, not a path that runs through the other checkout
+    assert target(res) == drive / "Data" / "covers"
+    assert res.chosen is not None and res.chosen.root == drive
+
+
+def test_a_checkout_link_to_its_own_directory_is_passed_over(
+    machine: Machine, tmp_path: Path
+) -> None:
+    main = git_init(tmp_path / "main")
+    (main / "local" / "Data").mkdir(parents=True)
+    (main / "data").mkdir()
+    os.symlink("../local/Data", main / "data" / "external")
+    res = run(SHARED, machine, others=[main])
+    assert res.chosen is None and "points inside that checkout" in res.notes[0]
+
+
 def test_another_checkout_comes_before_the_setting(
     machine: Machine, tmp_path: Path
 ) -> None:

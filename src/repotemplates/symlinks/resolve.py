@@ -107,8 +107,17 @@ def _from_checkouts(
             continue
         raw = os.readlink(path)
         target = Path(os.path.normpath(path.parent / raw))
+        if target.is_relative_to(other):
+            # A relative symlink, or one through another of that checkout's
+            # symlinks: follow it to the folder, so this checkout's symlink
+            # does not run through the other checkout
+            target = Path(os.path.realpath(target))
         if tilde(raw):
             notes.append(f"the symlink in {other} has a ~ that was never expanded")
+        elif target.is_relative_to(os.path.realpath(other)):
+            notes.append(
+                f"the symlink in {other} points inside that checkout, at {target}"
+            )
         elif is_dir(target):
             found.append(
                 Candidate(
