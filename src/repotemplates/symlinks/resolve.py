@@ -40,6 +40,8 @@ __all__ = [
     "target_of",
 ]
 
+# Under a Drive mount's root, beside My Drive
+SHORTCUT_TARGETS = ".shortcut-targets-by-id"
 # Shows a question and returns the answer
 Asker = Callable[[str], str]
 TRIES = 3
@@ -148,10 +150,23 @@ def _from_setting(
 def _from_detection(
     symlink: Symlink, machine: Machine, notes: list[str]
 ) -> list[Candidate]:
-    # A Drive folder is found by another checkout, the setting, or asking: its
-    # place under a shortcut's target, by id, is not yet checked
     if symlink.kind == "shared-drive" and symlink.drive is not None:
         roots = [g / "Shared drives" / symlink.drive for g in google_roots(machine)]
+    elif symlink.kind == "drive-folder" and symlink.folder_id and symlink.name:
+        # Where the client puts a folder someone else shared, once a shortcut
+        # to it is in My Drive. The directories above the name cannot be
+        # listed, so the path is tried whole. A folder in its owner's own
+        # My Drive has no such path, and comes from a checkout, the setting,
+        # or asking. A name is a label and may hold a slash; only one that is
+        # a single path component is tried, so it cannot lead out of the id
+        if PurePosixPath(symlink.name).parts != (symlink.name,) or (
+            symlink.name in (".", "..") or "\\" in symlink.name
+        ):
+            return []
+        roots = [
+            g / SHORTCUT_TARGETS / symlink.folder_id / symlink.name
+            for g in google_roots(machine)
+        ]
     elif symlink.kind == "dropbox":
         roots = dropbox_roots(machine)
     else:

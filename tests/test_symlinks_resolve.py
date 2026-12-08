@@ -232,6 +232,18 @@ def test_real_directory_and_file_are_in_the_way(repo: Path) -> None:
     assert inspect_symlink(repo, replace(SHARED, path="data2/x")).state == "file"
 
 
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads any directory")
+def test_a_path_that_cannot_be_read_is_a_state_not_a_crash(repo: Path) -> None:
+    locked = repo / "data"
+    locked.mkdir()
+    locked.chmod(0)
+    try:
+        found = inspect_symlink(repo, SHARED)
+    finally:
+        locked.chmod(0o755)
+    assert found.state == "unreadable" and "Permission denied" in found.detail[0]
+
+
 def test_parent_link(repo: Path, tmp_path: Path) -> None:
     (tmp_path / "synced").mkdir()
     os.symlink(tmp_path / "synced", repo / "data")
@@ -531,13 +543,65 @@ def test_without_a_terminal_nothing_is_asked(machine: Machine) -> None:
     assert res.chosen is None and not res.skipped and not res.matches
 
 
-def test_a_drive_folder_is_not_detected(machine: Machine) -> None:
+def test_a_drive_folder_in_its_owners_drive_is_asked_for(machine: Machine) -> None:
     (machine.mnt_root / "x" / "My Drive" / "Example Folder").mkdir(parents=True)
     assert run(FOLDER, machine).chosen is None
     ask, asked = answers(str(machine.mnt_root / "x" / "My Drive" / "Example Folder"))
     res = run(FOLDER, machine, ask=ask)
     assert res.chosen is not None and 'Drive folder "Example Folder"' in asked[0]
     assert load_setting(machine.setting_path).root(FOLDER) == str(res.chosen.target)
+
+
+def shortcut_target(machine: Machine, letter: str, *below: str) -> Path:
+    """A shared folder as a Drive mount shows it to someone it was shared with."""
+    mount = machine.mnt_root / letter
+    (mount / "My Drive").mkdir(parents=True)
+    folder = mount / ".shortcut-targets-by-id" / "1AbCdEf" / "Example Folder"
+    folder.joinpath(*below).mkdir(parents=True)
+    return folder
+
+
+def test_a_shared_drive_folder_is_detected_by_its_id(machine: Machine) -> None:
+    folder = shortcut_target(machine, "x")
+    res = run(FOLDER, machine)
+    assert target(res) == folder
+    assert res.chosen is not None and res.chosen.source == "detected"
+    assert res.chosen.root == folder
+
+
+def test_a_shared_drive_folder_with_a_path_below_it(machine: Machine) -> None:
+    folder = shortcut_target(machine, "x", "Data", "raw")
+    assert target(run(replace(FOLDER, folder="Data/raw"), machine)) == (
+        folder / "Data" / "raw"
+    )
+    res = run(replace(FOLDER, folder="Other"), machine)
+    assert res.chosen is None and "holds no Other" in res.notes[0]
+
+
+def test_another_id_or_name_is_not_this_drive_folder(machine: Machine) -> None:
+    shortcut_target(machine, "x")
+    assert run(replace(FOLDER, folder_id="2Other"), machine).chosen is None
+    assert run(replace(FOLDER, name="Renamed"), machine).chosen is None
+
+
+@pytest.mark.parametrize("name", ["../../My Drive/Private", "..", "a/b", "a\\b"])
+def test_a_name_that_is_not_one_folder_is_never_joined_into_a_path(
+    machine: Machine, name: str
+) -> None:
+    shortcut_target(machine, "x")
+    (machine.mnt_root / "x" / "My Drive" / "Private").mkdir(parents=True)
+    (machine.mnt_root / "x" / ".shortcut-targets-by-id" / "1AbCdEf" / "a" / "b").mkdir(
+        parents=True
+    )
+    assert run(replace(FOLDER, name=name), machine).chosen is None
+
+
+def test_a_drive_folder_on_two_accounts_is_never_guessed(machine: Machine) -> None:
+    first = shortcut_target(machine, "x")
+    second = shortcut_target(machine, "y")
+    res = run(FOLDER, machine)
+    assert res.chosen is None
+    assert [c.target for c in res.matches] == [first, second]
 
 
 def test_dropbox_detected_from_its_config(machine: Machine) -> None:
