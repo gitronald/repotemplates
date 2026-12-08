@@ -6,7 +6,7 @@ Codex read skills. Three skills act on other repos (upgrading one, enrolling one
 in Renovate, checking whether one publishes), so the default install is global.
 ``setup-symlinks`` acts on the repo it is run in, making that repo's symlinks
 into synced folders, so a repo that records them carries its stub alone:
-``repotemplates install --local setup-symlinks``. An install with no name writes
+``repotemplates install setup-symlinks --local``. An install with no name writes
 every skill's stub. A local stub calls ``uv run repotemplates``, so a repo that
 carries one declares repotemplates in its dev group; a repo with no project
 file carries no stub and names the ``uvx`` command in its README.

@@ -30,7 +30,7 @@ git/uv/pre-commit/stanza, and stamps the release):
 ```
 
 To scaffold from a local repotemplates checkout or a fork instead, run its
-script: `bash <checkout>/scripts/init.sh --source <checkout> ... <path>`
+script: `bash <checkout>/scripts/init.sh <path> --source <checkout> ...`
 (`--source` clones, so committed changes only).
 
 The basename of `<path>` becomes the project name (dashes map to underscores

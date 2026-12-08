@@ -5,7 +5,7 @@
 # MODULE__NAME placeholders with its module form (dashes become underscores),
 # initializes git, installs dependencies, and makes the initial commit.
 #
-# Usage: init.sh [options] <path>
+# Usage: init.sh <path> [options]
 #   path  Target directory (e.g., ~/repos/gdrive). Basename becomes the project name.
 #   Run with --help for the options.
 #
@@ -42,8 +42,8 @@ sed_escape() {
 }
 
 show_help() {
-    echo "Usage: init.sh [--license <key>] [--source <repo>] [--branch <name>] [--deps <tool>] <path>"
-    echo "       init.sh [--license <key>] --template-dir <dir> [--template-version <v>] [--deps <tool>] <path>"
+    echo "Usage: init.sh <path> [--license <key>] [--source <repo>] [--branch <name>] [--deps <tool>]"
+    echo "       init.sh <path> [--license <key>] --template-dir <dir> [--template-version <v>] [--deps <tool>]"
     echo ""
     echo "  path     Target directory (e.g., ~/repos/gdrive)"
     echo "           Basename becomes the project name; dashes become"
