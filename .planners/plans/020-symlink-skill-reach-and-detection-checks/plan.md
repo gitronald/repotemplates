@@ -1,10 +1,10 @@
 ---
 id: 20
 slug: symlink-skill-reach-and-detection-checks
-status: active
+status: done
 branch: feature/020-symlink-skill-reach-and-detection-checks
 created: 2026-12-07T14:08:00-08:00
-concluded:
+concluded: 2026-12-07T21:59:55-08:00
 pr: https://github.com/gitronald/repotemplates/pull/83
 ---
 
@@ -118,3 +118,21 @@ since both are about how the skill is installed. Item 3 last, and only if wanted
     - Checks at 9fd28cf, after merging the base once: ruff check, ruff format --check, pyrefly, and the suite (317 passed)
     - Review follow-up: four findings. Fixed, each at the source: a drive folder's name was joined into a path unchecked, and a name may hold a slash or `..` (now only a name that is one path component is tried, with a test); git was asked the same question twice per run (one call now returns the top and the error); the README did not say an unreadable path stops `create`. Conscious no-op: a root inside a bare repository reads `git failed`, which blocks, and no record belongs there
     - Items 4 and 5, the dropped mount of item 6, and the owner's side of item 7 are carried by plan 021 (symlink-checks-on-macos), a draft
+
+## Retrospective
+
+- The plan asked two install questions and built neither answer. Both were settled
+  upstream, and this repo's share was one line: a higher floor on pkgskills. Asking
+  where a behaviour lives before designing it saved a second implementation
+- Running the checks on a real machine found what stand-in directories could not: the
+  folders above a shortcut's target refuse a listing, so detection by id has to try a
+  whole path and depends on the folder's name. That shaped the feature more than the
+  plan's question did
+- Items 11 and 12 were recorded as "not reproduced" and each took one command to
+  reproduce. An item that is cheap to try is worth trying before it is written down
+  as open
+- A third of the checks could not be run here: macOS, a mount that drops in use, and
+  an owner's account beside a shared one. They went to plan 021 with what each needs,
+  so the close did not wait on a machine
+- The prompt was run under a pseudo-terminal, which shows the path works and not how
+  it reads to a person. The first real adoption is the better test of that
