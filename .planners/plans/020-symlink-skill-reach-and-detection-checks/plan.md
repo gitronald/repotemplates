@@ -86,3 +86,11 @@ since both are about how the skill is installed. Item 3 last, and only if wanted
 
 - Adopting the command in any repo
 - Native Windows
+
+## Log
+
+- **2026-12-07T19:05:21-08:00** — Item 2 is settled upstream, and item 1 stays here.
+  - The install command is the one pkgskills mounts, so a skill name on it is a pkgskills change. Its plan 017 (install-by-name), a draft, holds it: install with no name writes every stub as it does now, and install with a name writes that one. The check takes a name the same way
+  - Nothing is declared here for it. This repo gets the capability by raising its floor on pkgskills once that ships
+  - The same plan stops a global install from deleting a local skill stub. Today a global install run inside a repo removes every local copy this host generated there, which would delete a setup-symlinks stub the repo carries on purpose
+  - Item 1, how a local stub calls the CLI, is this repo's: the host's local prefix defaults to uv run, and the host here does not set it. The prefix is one value for every local stub the host writes
