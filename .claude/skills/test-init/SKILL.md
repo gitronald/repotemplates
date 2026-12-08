@@ -63,7 +63,7 @@ Full mode:
 
 ```bash
 mkdir -p <scratchpad>/runN && cd <scratchpad>/runN
-bash <repo>/scripts/init.sh --branch dev template-test
+bash <repo>/scripts/init.sh template-test --branch dev
 ```
 
 Local mode: the full script still ends in `stanza init` and a push, so run it with the
@@ -72,7 +72,7 @@ stubs from `tests/init.test.sh` on `PATH` but without the `uv` stub (copy the
 `uv sync --all-groups`, `uv run template-test`, `uv run pytest`:
 
 ```bash
-bash <repo>/scripts/init.sh --source <repo> --deps dependabot template-test
+bash <repo>/scripts/init.sh template-test --source <repo> --deps dependabot
 ```
 
 Running the real script — not a replay of its lines — keeps the test honest when the

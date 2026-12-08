@@ -22,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Requires `pkgskills` 0.7.0, so `repotemplates install` and `install --check`
   take skill names. A repo that records symlinks carries that one stub with
-  `repotemplates install --local setup-symlinks`, where the install used to
+  `repotemplates install setup-symlinks --local`, where the install used to
   write all four. The stub checks and repairs itself by name, and a global
   install on the same machine no longer removes it. A repo that carries the
   stub declares `repotemplates` in its dev group, since the stub calls

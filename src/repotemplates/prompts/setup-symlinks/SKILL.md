@@ -118,7 +118,7 @@ dependency, which the person agrees to first:
 
 ```bash
 uv add --dev repotemplates
-uv run repotemplates install --local setup-symlinks
+uv run repotemplates install setup-symlinks --local
 ```
 
 Commit the stubs it writes with the record. Never run the install without the name

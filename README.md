@@ -34,8 +34,8 @@ Then create a new project:
 
 ```bash
 repo-init ~/repos/myproject
-repo-init --license apache-2.0 ~/repos/myproject
-repo-init --source ~/repos/repotemplates ~/repos/myproject   # scaffold from a local checkout or fork
+repo-init ~/repos/myproject --license apache-2.0
+repo-init ~/repos/myproject --source ~/repos/repotemplates   # scaffold from a local checkout or fork
 ```
 
 With the `repotemplates` tool installed ([below](#the-repotemplates-cli)),
@@ -44,7 +44,7 @@ with no clone:
 
 ```bash
 repotemplates init ~/repos/myproject
-repotemplates init --license apache-2.0 --deps renovate ~/repos/myproject
+repotemplates init ~/repos/myproject --license apache-2.0 --deps renovate
 ```
 
 `--source` still clones, so it scaffolds the source's committed tree: unpushed
@@ -416,8 +416,8 @@ can carry that one stub, committed, for anyone who clones it:
 
 ```bash
 uv add --dev repotemplates
-uv run repotemplates install --local setup-symlinks
-uv run repotemplates install --local --check setup-symlinks
+uv run repotemplates install setup-symlinks --local
+uv run repotemplates install setup-symlinks --local --check
 ```
 
 An install or a check with no name covers every skill; with a name, only that
