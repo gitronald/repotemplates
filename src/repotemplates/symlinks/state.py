@@ -23,6 +23,7 @@ __all__ = [
     "STATES",
     "SymlinkState",
     "checkouts",
+    "git_error",
     "git_root",
     "git_state",
     "ignore_line",
@@ -43,6 +44,7 @@ STATES = (
     "real-directory",
     "file",
     "parent-link",
+    "unreadable",
 )
 # What a .gitignore pattern reads specially inside a path
 _GLOB = re.compile(r"[\\\[\]*?]")
@@ -50,8 +52,9 @@ _GLOB = re.compile(r"[\\\[\]*?]")
 # under a folder per user. A dropped mount leaves its mount point empty
 MOUNT_DIRS = (Path("/mnt"), Path("/media"), Path("/Volumes"))
 USER_MOUNT_DIRS = (Path("/media"), Path("/run/media"))
-# Something other than a symlink holds the path: never moved or deleted
-BLOCKING = ("real-directory", "file", "parent-link")
+# Something other than a symlink holds the path, or the path cannot be read:
+# never moved or deleted
+BLOCKING = ("real-directory", "file", "parent-link", "unreadable")
 
 
 @dataclass(frozen=True)
@@ -165,6 +168,11 @@ def inspect_symlink(root: Path, symlink: Symlink) -> SymlinkState:
         return SymlinkState(
             "file", detail=("a parent of the symlink's path is a file",)
         )
+    except OSError as exc:
+        return SymlinkState(
+            "unreadable",
+            detail=(f"the symlink's path cannot be read: {exc.strerror or exc}",),
+        )
     if stat.S_ISDIR(info.st_mode):
         return SymlinkState(
             "real-directory",
@@ -223,7 +231,14 @@ def inspect_symlink(root: Path, symlink: Symlink) -> SymlinkState:
 
 def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str] | None:
     try:
-        return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
+        return subprocess.run(
+            ["git", *args],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            # git's own words are read below, so they must not be translated
+            env={**os.environ, "LC_ALL": "C"},
+        )
     except (FileNotFoundError, NotADirectoryError):
         return None
 
@@ -234,6 +249,23 @@ def git_root(path: Path) -> Path | None:
     if result is None or result.returncode != 0:
         return None
     return Path(result.stdout.strip())
+
+
+def git_error(path: Path) -> str | None:
+    """Why git could not say whether ``path`` is in a checkout, else None.
+
+    No git on the machine and a path outside any repository are answers, not
+    errors. Anything else (a damaged ``.git``, a repository git refuses to
+    read) leaves the ignore check unanswered, which must not read as ``no git``.
+    """
+    result = _git(path, "rev-parse", "--show-toplevel")
+    if result is None or result.returncode == 0:
+        return None
+    message = result.stderr.strip()
+    if "not a git repository" in message:
+        return None
+    first = message.splitlines()[0] if message else f"exit {result.returncode}"
+    return first.removeprefix("fatal: ")
 
 
 def ignore_line(symlink: Symlink) -> str:
@@ -249,8 +281,12 @@ def ignore_line(symlink: Symlink) -> str:
     return "/" + stripped + "\\ " * (len(escaped) - len(stripped))
 
 
-def git_state(root: Path, symlink: Symlink, in_git: bool) -> str:
-    """ignored, not ignored, tracked, or no git."""
+def git_state(
+    root: Path, symlink: Symlink, in_git: bool, *, failed: bool = False
+) -> str:
+    """ignored, not ignored, tracked, no git, or git failed."""
+    if failed:
+        return "git failed"
     if not in_git:
         return "no git"
     # Literal: a glob character in the path must not match another tracked file

@@ -21,6 +21,7 @@ from repotemplates.symlinks.state import (
     BLOCKING,
     SymlinkState,
     checkouts,
+    git_error,
     git_root,
     git_state,
     ignore_line,
@@ -104,8 +105,10 @@ def repo_root(path: Path) -> Path:
     return git_root(path) or path.resolve()
 
 
-def _git_detail(symlink: Symlink, git: str) -> tuple[str, ...]:
+def _git_detail(symlink: Symlink, git: str, error: str | None) -> tuple[str, ...]:
     line = ignore_line(symlink)
+    if git == "git failed":
+        return (f"git could not say whether the path is ignored: {error}",)
     if git == "not ignored":
         return (f"not gitignored: add {line} to .gitignore",)
     if git == "tracked":
@@ -124,10 +127,11 @@ def _report(
     action: str | None = None,
     source: str | None = None,
     extra: tuple[str, ...] = (),
+    error: str | None = None,
 ) -> SymlinkReport:
     # Below a symlinked directory git cannot say whether the path is ignored,
     # so an ignore line is not what the row needs
-    hint = () if found.state == "parent-link" else _git_detail(symlink, git)
+    hint = () if found.state == "parent-link" else _git_detail(symlink, git, error)
     return SymlinkReport(
         path=symlink.path,
         kind=symlink.kind,
@@ -173,9 +177,13 @@ def check_checkout(root: Path) -> CheckoutReport:
         assert done is not None
         return done
     in_git = git_root(root) is not None
+    error = git_error(root)
     reports = tuple(
         _report(
-            symlink, inspect_symlink(root, symlink), git_state(root, symlink, in_git)
+            symlink,
+            inspect_symlink(root, symlink),
+            git_state(root, symlink, in_git, failed=error is not None),
+            error=error,
         )
         for symlink in symlinks
     )
@@ -261,6 +269,7 @@ def create_symlinks(
         return CheckoutReport(root.name, str(root), True, problems=problems)
     setting = load_setting(machine.setting_path)
     in_git = git_root(root) is not None
+    error = git_error(root)
     here = os.path.realpath(root)
     others = (
         [c for c in checkouts(root) if os.path.realpath(c) != here] if in_git else []
@@ -269,16 +278,22 @@ def create_symlinks(
     reports: list[SymlinkReport] = []
     for symlink in symlinks:
         found = inspect_symlink(root, symlink)
-        git = git_state(root, symlink, in_git)
+        git = git_state(root, symlink, in_git, failed=error is not None)
         is_symlink = found.state not in ("missing", *BLOCKING)
 
         def done(action: str, *extra: str, source: str | None = None) -> None:
             # The checks, read again after any write
             after = inspect_symlink(root, symlink)
-            again = git_state(root, symlink, in_git)
+            again = git_state(root, symlink, in_git, failed=error is not None)
             reports.append(
                 _report(
-                    symlink, after, again, action=action, source=source, extra=extra
+                    symlink,
+                    after,
+                    again,
+                    action=action,
+                    source=source,
+                    extra=extra,
+                    error=error,
                 )
             )
 

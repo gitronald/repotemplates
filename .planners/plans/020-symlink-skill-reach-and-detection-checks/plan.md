@@ -99,3 +99,11 @@ since both are about how the skill is installed. Item 3 last, and only if wanted
   - Base: `dev` at `e38250f`
   - Worktree: `.worktrees/020-symlink-skill-reach-and-detection-checks`
   - PR: pending
+- **2026-12-07T21:55:55-08:00** — Items 6, 7, 8, 11, and 12 run on a WSL machine with two Drive accounts mounted, in scratch repositories with a scratch config folder, so no real setting or symlink was touched.
+    - Item 6: not a mount dropped while in use, which could not be made without stopping the client. The machine has two drive-letter folders under the mount directory with nothing mounted on them, which is what a drive that is gone leaves. A symlink into each reads `mount-down`: by the missing Drive markers when the target names one, and as an empty mount point otherwise. The error a mount gives when it drops under a running process is still not recorded
+    - Item 7: a folder shared from another account is reached at `.shortcut-targets-by-id/<id>/<name>` under each mount. That folder and the id folder below it refuse a listing (permission denied), and the whole path answers, so detection tries the whole path and cannot find a renamed folder by id alone. Built: `create` detects it, and with both accounts reaching the folder it lists two matches. The owner's side was not run: neither account on this machine owns a folder the other reaches. A folder in its owner's own My Drive has no id on the filesystem, so it stays with a checkout, the setting, or asking
+    - Item 8: run under a pseudo-terminal, not typed by a person. Two matches were listed, a number chosen, the symlink made, and the drive's folder saved to the setting. A second scratch repository then resolved from the setting with no question
+    - Item 11: reproduced. A folder above the symlink's path with no permissions ended both commands in a traceback from the first `lstat`. Now the state `unreadable`, which blocks `create`
+    - Item 12: reproduced with a `.git` file that is not a gitfile. git exits 128, the checkout read as `no git`, and the ignore guard was skipped. Now `git failed`, which blocks `create`; only "not a git repository" and a machine without git read `no git`
+    - Items 4 and 5 need a macOS machine and were not run
+    - Suite: 312 passed; ruff and pyrefly clean

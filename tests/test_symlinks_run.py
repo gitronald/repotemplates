@@ -365,6 +365,40 @@ def test_a_checkout_without_git_skips_the_ignore_check(
     assert code == 0 and symlink_of(report)["git"] == "no git"
 
 
+def test_a_git_failure_is_not_read_as_no_git(
+    tmp_path: Path, cli_machine: Machine
+) -> None:
+    drive_mount(cli_machine)
+    repo = tmp_path / "damaged"
+    write(repo, ".symlinks.toml", SYMLINK_RECORD)
+    write(repo, ".git", "not a gitfile\n")
+    code, report = as_json("symlink", "check", str(repo))
+    assert code == 1 and symlink_of(report)["git"] == "git failed"
+    code, report = as_json("symlink", "create", str(repo))
+    symlink = symlink_of(report)
+    assert code == 1
+    assert (symlink["git"], symlink["action"]) == ("git failed", "blocked")
+    assert "git could not say" in str(symlink["detail"])
+    assert not os.path.lexists(repo / "data/external")
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads any directory")
+def test_a_path_that_cannot_be_read_stops_the_link(
+    symlink_repo: Path, cli_machine: Machine
+) -> None:
+    drive_mount(cli_machine)
+    locked = symlink_repo / "data"
+    locked.mkdir()
+    locked.chmod(0)
+    try:
+        code, report = as_json("symlink", "create", str(symlink_repo))
+    finally:
+        locked.chmod(0o755)
+    symlink = symlink_of(report)
+    assert code == 1
+    assert (symlink["state"], symlink["action"]) == ("unreadable", "blocked")
+
+
 def test_a_tracked_link_is_reported(symlink_repo: Path, tmp_path: Path) -> None:
     (symlink_repo / "data").mkdir()
     os.symlink(tmp_path, symlink_repo / "data/external")

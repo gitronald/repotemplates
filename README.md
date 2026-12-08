@@ -331,8 +331,13 @@ exists:
 3. **Detection** of the sync clients' usual folders: under WSL, each mounted
    Windows drive with `Shared drives` or `My Drive` at its root; on macOS,
    `~/Library/CloudStorage/GoogleDrive-*` and the older `~/Google Drive`; for
-   Dropbox, the folders its own `info.json` names. A `drive-folder` symlink is not
-   detected: it resolves through another checkout, the setting, or asking
+   Dropbox, the folders its own `info.json` names. A `drive-folder` symlink is
+   detected where the client puts a folder someone else shared with you, once a
+   shortcut to it is in your My Drive: `.shortcut-targets-by-id/<id>/<name>`
+   under the mount, tried as a whole path, since the folders above the name
+   cannot be listed. So `name` has to be the folder's current name. A folder in
+   your own My Drive has no such path, and resolves through another checkout,
+   the setting, or asking
 4. **Asking**, on a terminal, and saving the answer to the setting, so each
    machine is asked once and not once per checkout
 
@@ -359,10 +364,13 @@ Each symlink gets a state:
 | `tilde` | the symlink's target starts with a `~` that was never expanded |
 | `not-a-directory`, `empty`, `expect-failed` | the target is a file, holds nothing, or lacks an `expect` path |
 | `real-directory`, `file`, `parent-link` | something else is in the way: a directory, a file, or a symlink above the path |
+| `unreadable` | the path cannot be read, as when a folder above it denies permission |
 
 It also reports whether git ignores the path (`ignored`, `not ignored`,
-`tracked`, or `no git`); a symlink counts as `ok` only when it is ignored or there
-is no git. `create` adds an action: `created`, `repointed`, `kept`, `blocked`,
+`tracked`, `no git`, or `git failed`); a symlink counts as `ok` only when it is
+ignored or there is no git. `git failed` is a repository git could not read (a
+damaged `.git`, an owner git does not trust), which leaves the ignore check
+unanswered, so it stops the symlink as `not ignored` does. `create` adds an action: `created`, `repointed`, `kept`, `blocked`,
 `unresolved`, or `failed`.
 
 `create` writes the symlinks, the directories they sit in, and your setting,

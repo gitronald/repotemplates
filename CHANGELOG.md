@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `symlink create` finds a `drive-folder` symlink's folder where the Drive
+  client puts one that someone else shared: `.shortcut-targets-by-id/<id>/<name>`
+  under each Drive mount. Two accounts that both reach it are listed and asked
+  about, as two mounts of a shared drive are. A folder in its owner's own My
+  Drive still resolves through another checkout, the setting, or asking.
+- A symlink state, `unreadable`, for a path that cannot be read, and a git
+  state, `git failed`, for a repository git could not read. Each stops
+  `create` from making that symlink.
+
+### Fixed
+
+- `symlink check` and `symlink create` ended in a traceback when a folder above
+  a symlink's path denied permission.
+- A repository git could not read (a damaged `.git`, an owner git does not
+  trust) was reported as `no git`, which skipped the check that the symlink's
+  path is ignored. Only a path outside any repository, or a machine without
+  git, reads `no git` now.
+
 ## [0.19.0] - 2026-12-07
 
 ### Added
