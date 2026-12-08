@@ -108,3 +108,9 @@ since both are about how the skill is installed. Item 3 last, and only if wanted
     - Items 4 and 5 need a macOS machine and were not run
     - Suite: 312 passed; ruff and pyrefly clean
 - **2026-12-07T21:56:01-08:00** — PR opened: https://github.com/gitronald/repotemplates/pull/83
+- **2026-12-07T21:56:54-08:00** — Items 1 to 3 settled, after pkgskills 0.7.0 shipped named installs.
+    - Item 2: the floor on pkgskills is now 0.7.0, and nothing else was needed. `install --local setup-symlinks` in a scratch repository wrote that one skill's two stubs. The named check passed and the check with no name failed on the three skills left out, with a note naming the named check. A global install run in the same repository left the carried stub as it was
+    - Item 1: a local stub keeps calling `uv run`, and a repo that carries the stub declares this package in its dev group. Not a `uvx` prefix: upstream reproduced the failure (a stub in a repo that does not require the host cannot spawn the command) and its owner settled that the answer is the dependency, with a warning from the install to come in a later upstream release. So a repo with no project file carries no stub and names the `uvx` command in its README
+    - Item 3: not built. `check` reads a repo against the template, and a repo's symlinks are not part of the template. `symlink check` already exits 1 and names the fix, which a repo's tests or setup can call
+    - Docs: the README's skills section, the skill's own section on adding a record, the host's docstring, and the changelog
+    - Suite: 313 passed; ruff and pyrefly clean

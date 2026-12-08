@@ -111,3 +111,16 @@ never holds an absolute path, a drive letter, or a home directory, and the comma
 refuses one. Also add the ignore line (`/data/external`), and a line in the README naming
 `uvx repotemplates symlink create`. The record names a drive or folder, which a public
 repo shows to everyone: say so before it is committed.
+
+A repo can also carry this skill, so anyone who clones it has it. The stub calls
+`uv run repotemplates`, so this is for a repo with a `pyproject.toml`, and it adds a dev
+dependency, which the person agrees to first:
+
+```bash
+uv add --dev repotemplates
+uv run repotemplates install --local setup-symlinks
+```
+
+Commit the stubs it writes with the record. Never run the install without the name
+there: it would write every skill's stub. A repo with no `pyproject.toml` carries no stub
+and keeps the README line.

@@ -410,10 +410,22 @@ always come from the installed release, and so does the template they apply:
 `uv run repotemplates`.
 
 The first three skills act on other repos, so a global install suits them.
-`setup-symlinks` acts on the repo it is run in, so a repo that records symlinks can
-carry its stub with `repotemplates install --local`. Either mode writes every
-skill's stub, and a local stub needs `repotemplates` in that repo's
-environment (its dev group) for `uv run` to find it.
+`setup-symlinks` acts on the repo it is run in, so a repo that records symlinks
+can carry that one stub, committed, for anyone who clones it:
+
+```bash
+uv add --dev repotemplates
+uv run repotemplates install --local setup-symlinks
+uv run repotemplates install --local --check setup-symlinks
+```
+
+An install or a check with no name covers every skill; with a name, only that
+one. The stub checks and repairs itself by name, and a global install on the
+same machine leaves it in place. A local stub calls `uv run repotemplates`,
+which finds the command only in the repo's own environment, so the repo
+declares `repotemplates` in its dev group. A repo that is not a uv project
+carries no stub: its README names `uvx repotemplates symlink create`, and the
+command is complete without the skill.
 
 ## Developing repotemplates
 

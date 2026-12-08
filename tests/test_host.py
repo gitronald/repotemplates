@@ -74,3 +74,21 @@ def test_local_install_uses_uv_run(
     symlinks = (box.repo / ".claude/skills/setup-symlinks/SKILL.md").read_text()
     assert "uv run repotemplates skill setup-symlinks" in symlinks
     assert 'pkgskills-mode: "local"' in symlinks
+
+
+def test_a_repo_carries_setup_symlinks_alone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    box = sandbox(tmp_path, monkeypatch)
+    runner = CliRunner()
+    named = ["install", "--local", "setup-symlinks"]
+    assert runner.invoke(app, named).exit_code == 0
+    stubs = sorted(p.parent.name for p in box.repo.glob(".claude/skills/*/SKILL.md"))
+    assert stubs == ["setup-symlinks"]
+    stub = (box.repo / ".claude/skills/setup-symlinks/SKILL.md").read_text()
+    # The stub checks and repairs itself by name, so it never writes the others
+    assert "uv run repotemplates install --local --check setup-symlinks" in stub
+    assert runner.invoke(app, [*named, "--check"]).exit_code == 0
+    # A global install on the same machine leaves the carried stub in place
+    assert runner.invoke(app, ["install"]).exit_code == 0
+    assert (box.repo / ".claude/skills/setup-symlinks/SKILL.md").read_text() == stub
