@@ -87,8 +87,7 @@ def test_a_repo_carries_setup_symlinks_alone(
     assert stubs == ["setup-symlinks"]
     stub = (box.repo / ".claude/skills/setup-symlinks/SKILL.md").read_text()
     # The stub checks and repairs itself by name, so it never writes the others
-    checks = [line for line in stub.splitlines() if "--check" in line]
-    assert checks and all("setup-symlinks" in line for line in checks)
+    assert "uv run repotemplates install setup-symlinks --local --check" in stub
     assert runner.invoke(app, [*named, "--check"]).exit_code == 0
     # A global install on the same machine leaves the carried stub in place
     assert runner.invoke(app, ["install"]).exit_code == 0
