@@ -36,6 +36,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `symlink create` in a worktree copied another checkout's symlink as a path
+  through that checkout when the symlink was relative or ran through another
+  symlink there. It now follows such a symlink to the folder itself, and
+  passes over one that points at a directory inside that checkout.
 - `symlink check` and `symlink create` ended in a traceback when a folder above
   a symlink's path denied permission.
 - A repository git could not read (a damaged `.git`, an owner git does not
