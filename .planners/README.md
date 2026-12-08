@@ -2,10 +2,11 @@
 
 | # | Plan | Status | Concluded | PR |
 |---|---|---|---|---|
-| 020 | [Ship the setup-symlinks skill to any repo and check symlink detection on real machines](plans/020-symlink-skill-reach-and-detection-checks/plan.md) | draft | — | — |
+| 021 | [Check symlink detection on macOS and a mount that drops in use](plans/021-symlink-checks-on-macos/plan.md) | draft | — | — |
 | 018 | [Check the release tag against the package version before publishing](plans/018-publish-tag-version-check/plan.md) | draft | — | — |
 | 011 | [Ship multiple templates: python-package, bash, and python-workspace](plans/011-multiple-templates/plan.md) | draft | — | — |
 | 009 | [Offer CodeQL default setup on public repos](plans/009-codeql-default-setup/plan.md) | draft | — | — |
+| 020 | [Ship the setup-symlinks skill to any repo and check symlink detection on real machines](plans/020-symlink-skill-reach-and-detection-checks/plan.md) | done | 2026-12-07 21:59 PT | [#83](https://github.com/gitronald/repotemplates/pull/83) |
 | 019 | [Add a symlink command that sets up a repo's symlinks into cloud-synced folders](plans/019-links-command/plan.md) | done | 2026-12-07 14:15 PT | [#81](https://github.com/gitronald/repotemplates/pull/81) |
 | 017 | [Ship the publishing check as a bundled skill](plans/017-ship-publishing-skill/plan.md) | done | 2026-11-18 13:57 PT | [#76](https://github.com/gitronald/repotemplates/pull/76) |
 | 016 | [Simplify the CLI helpers and state current rules in the docs](plans/016-simplify-cli-and-docs/plan.md) | done | 2026-11-14 10:34 PT | [#74](https://github.com/gitronald/repotemplates/pull/74) |

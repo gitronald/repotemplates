@@ -46,12 +46,15 @@ What each state means, and what to do:
 | `not-a-directory` | the symlink points to a file | ask |
 | `real-directory`, `file` | something else is at the path | stop, and ask the person what it is (a local copy?). They move it aside; then run create |
 | `parent-link` | a directory above the symlink is itself a symlink | ask |
+| `unreadable` | the path cannot be read: a folder above it denies permission | show the person the detail; they fix the permission |
 
 The `git` column must read `ignored` (or `no git`). `not ignored` names the line to add to
 `.gitignore`, such as `/data/external`, anchored and with no trailing slash: git sees a
 symlink as a file, so `data/external/` does not match it. `tracked` means a symlink was
 committed; the detail names the `git rm --cached` command. Make either change only with
-the person's agreement, since it changes the repo.
+the person's agreement, since it changes the repo. `git failed` means git could not read
+the repository, and the detail carries git's own message: show it to the person, and do
+not work around it, since nothing is made until git can say the path is ignored.
 
 ## Create
 
@@ -70,7 +73,8 @@ A session has no terminal, so the command cannot ask, and an `unresolved` row sa
 - **More than one folder matches** (two accounts mounted, each with the drive): show the
   person the listed folders and ask which. Then pass their choice with `--target`
 - **Not found**: ask the person where the drive or folder is on this machine. Then pass
-  it with `--target`
+  it with `--target`. A Drive folder shared by someone else is found only once a
+  shortcut to it is in the person's My Drive, and only under the name the record gives
 - **The folder does not exist yet**: it has not been made on the drive, or not shared
   with this person. Do not create it. Say so; once the owner makes or shares it, run
   create again
@@ -107,3 +111,16 @@ never holds an absolute path, a drive letter, or a home directory, and the comma
 refuses one. Also add the ignore line (`/data/external`), and a line in the README naming
 `uvx repotemplates symlink create`. The record names a drive or folder, which a public
 repo shows to everyone: say so before it is committed.
+
+A repo can also carry this skill, so anyone who clones it has it. The stub calls
+`uv run repotemplates`, so this is for a repo with a `pyproject.toml`, and it adds a dev
+dependency, which the person agrees to first:
+
+```bash
+uv add --dev repotemplates
+uv run repotemplates install setup-symlinks --local
+```
+
+Commit the stubs it writes with the record. Never run the install without the name
+there: it would write every skill's stub. A repo with no `pyproject.toml` carries no stub
+and keeps the README line.

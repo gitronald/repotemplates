@@ -7,6 +7,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-07
+
+### Added
+
+- `symlink create` finds a `drive-folder` symlink's folder where the Drive
+  client puts one that someone else shared: `.shortcut-targets-by-id/<id>/<name>`
+  under each Drive mount. Two accounts that both reach it are listed and asked
+  about, as two mounts of a shared drive are. A folder in its owner's own My
+  Drive still resolves through another checkout, the setting, or asking.
+- A symlink state, `unreadable`, for a path that cannot be read, and a git
+  state, `git failed`, for a repository git could not read. Each stops
+  `create` from making that symlink.
+
+### Changed
+
+- Requires `pkgskills` 0.7.0, so `repotemplates install` and `install --check`
+  take skill names. A repo that records symlinks carries that one stub with
+  `repotemplates install setup-symlinks --local`, where the install used to
+  write all four. The stub checks and repairs itself by name, and a global
+  install on the same machine no longer removes it. A repo that carries the
+  stub declares `repotemplates` in its dev group, since the stub calls
+  `uv run repotemplates`.
+- Command examples put the name before the options, in the README, the
+  skill bodies, and `init.sh`'s usage: `repotemplates init ~/repos/myproject
+  --license apache-2.0`. Both orders run, as before.
+- The template's pins: `astral-sh/setup-uv` v10.4.1, `ruff-pre-commit` v0.17.6,
+  `actions/create-github-app-token` v3.4.0, and `renovatebot/github-action`
+  v46.3.15. `repotemplates upgrade` carries them to a repo. The Renovate action
+  stays on v46: v47 moves to a new major of Renovate and is inside its
+  14-day cooldown.
+
+### Fixed
+
+- `symlink create` in a worktree copied another checkout's symlink as a path
+  through that checkout when the symlink was relative or ran through another
+  symlink there. It now follows such a symlink to the folder itself, and
+  passes over one that points at a directory inside that checkout.
+- `symlink check` and `symlink create` ended in a traceback when a folder above
+  a symlink's path denied permission.
+- A repository git could not read (a damaged `.git`, an owner git does not
+  trust) was reported as `no git`, which skipped the check that the symlink's
+  path is ignored. Only a path outside any repository, or a machine without
+  git, reads `no git` now.
+
 ## [0.19.0] - 2026-12-07
 
 ### Added
