@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-07
+
 ### Added
 
 - `symlink create` finds a `drive-folder` symlink's folder where the Drive
