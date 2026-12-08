@@ -5,7 +5,7 @@ status: active
 branch: feature/020-symlink-skill-reach-and-detection-checks
 created: 2026-12-07T14:08:00-08:00
 concluded:
-pr:
+pr: https://github.com/gitronald/repotemplates/pull/83
 ---
 
 # Ship the setup-symlinks skill to any repo and check symlink detection on real machines
@@ -107,3 +107,4 @@ since both are about how the skill is installed. Item 3 last, and only if wanted
     - Item 12: reproduced with a `.git` file that is not a gitfile. git exits 128, the checkout read as `no git`, and the ignore guard was skipped. Now `git failed`, which blocks `create`; only "not a git repository" and a machine without git read `no git`
     - Items 4 and 5 need a macOS machine and were not run
     - Suite: 312 passed; ruff and pyrefly clean
+- **2026-12-07T21:56:01-08:00** — PR opened: https://github.com/gitronald/repotemplates/pull/83
