@@ -1,0 +1,116 @@
+---
+id: 22
+slug: typer-plain-output-in-ci
+status: draft
+branch:
+created: 2026-12-08T02:12:20-08:00
+concluded:
+pr:
+---
+
+# Turn off typer's forced terminal styling in the template's test workflow
+
+## Plan
+
+### Goal
+
+A test that reads a typer command's `--help` or usage-error text should give the
+same result in CI as on the machine it was written on. Today the scaffolded test
+workflow lets typer style that text in CI only, so such a test passes locally and
+fails on the first push.
+
+### What happens
+
+- typer's `rich_utils` forces terminal output when `GITHUB_ACTIONS`, `FORCE_COLOR`,
+  or `PY_COLORS` is set in the environment. GitHub Actions sets the first on every
+  run
+- With it forced, `--help` and usage errors come out through Rich with ANSI codes
+  between the words, inside `typer.testing.CliRunner` too. An assertion such as
+  `"--finding" in result.output` then fails, because the option name is split by
+  style codes
+- Plain `typer.echo` and `print` output is not styled. The scaffold's own sample
+  test (`template/tests/test_MODULE__NAME.py`) reads only that, so it never fails
+  this way, and a new repo meets the problem with its first help-text assertion
+- typer reads `_TYPER_FORCE_DISABLE_TERMINAL` and, when it is set, turns the forcing
+  off. It is read once, when `typer.rich_utils` is imported
+- Local reproduction, in any repo with such a test:
+  `GITHUB_ACTIONS=true uv run pytest`
+
+Seen on 2026-12-08 in a downstream repo scaffolded from this template: seven CLI
+tests failed in CI on every push of a branch and passed locally. Checked against
+typer 0.26.7 only.
+
+The template ships none of this today: `template/.github/workflows/test.yml` sets
+only `UV_PYTHON`, and `template/tests/` has no `conftest.py`. Repos that met the
+problem each wrote their own fix, mostly a helper that strips ANSI codes from
+`result.output` before every assertion.
+
+### Decisions
+
+1. **Set the variable in the workflow, not in a conftest.** Add
+   `_TYPER_FORCE_DISABLE_TERMINAL: "1"` to the `env:` block of the `test` job in
+   `template/.github/workflows/test.yml`, beside `UV_PYTHON`, with a comment that
+   says why. The workflow is a pinned, template-owned file, so `repotemplates
+   upgrade` carries the line to existing repos. A template-owned `tests/conftest.py`
+   would collide with the conftest most repos already have
+2. **The scaffold's sample test reads help text.** Add one assertion on
+   `runner.invoke(app, ["--help"]).output` to `template/tests/test_MODULE__NAME.py`,
+   so a scaffolded repo whose workflow lost the line fails in CI on its first push
+   and not on a later, unrelated test
+3. **This repo's own workflow gets the same line** (`.github/workflows/test.yml`, the
+   `python` job). `tests/test_cli.py` and three other files here use `CliRunner`
+   and have no guard
+4. **Not `NO_COLOR` or `TERM=dumb`.** Step 1 checks this before the change is made:
+   whether either gives plain help text while `GITHUB_ACTIONS` is set. If one does,
+   prefer it, since it is a public convention and the underscore variable is
+   typer's own and may change. If neither does, keep decision 1 and say so in the
+   comment
+
+### Order
+
+1. **Check the mechanism across typer versions.** Read `typer/rich_utils.py` at the
+   oldest typer the template's `pyproject.toml` allows and at the newest release:
+   which variables force the terminal, which turn it off, and when each was added.
+   Run the reproduction with `NO_COLOR=1` and with `TERM=dumb` (decision 4). Record
+   the versions and the results in the Log
+2. **Change the template workflow and the sample test** (decisions 1 and 2), then
+   regenerate the manifest (`src/repotemplates/data/manifest.json`) the way the
+   manifest test expects
+3. **Change this repo's workflow** (decision 3)
+4. **Test.** A test that scaffolds a repo and runs its tests with
+   `GITHUB_ACTIONS=true` set: they pass with the workflow's variable in the
+   environment, and the new help-text assertion fails without it. That failure is
+   what shows the assertion guards anything
+5. **Document.** A changelog entry under `[Unreleased]`; a short note in the README
+   where the test workflow is described, with the local reproduction command; and
+   the upgrade note below
+6. **Release** through stanza, so `repotemplates upgrade` can carry it
+
+### Upgrade note, for the changelog
+
+- A repo that records `.github/workflows/test.yml` in its stamp table's `keep` does
+  not take the line from an upgrade. Its file reads `kept-behind` after this
+  release, and the line is added by hand when the change is reviewed
+- A repo that already strips ANSI codes in its tests keeps working. The helpers
+  become unnecessary in CI and may be removed at leisure. Removing them is not part
+  of an upgrade
+- A repo whose tests set the variable themselves (a line at the top of a conftest)
+  may drop it once its workflow has the line. Keeping it is harmless, and it also
+  covers a local run made with `GITHUB_ACTIONS=true`
+
+### Out of scope
+
+- Changing how the scaffolded CLI itself renders help (`rich_markup_mode`, a no-Rich
+  install of typer). The fix is to the test environment only
+- Help output read from a subprocess in a test. That is not `CliRunner`, and such a
+  test passes its own environment
+- Removing downstream repos' ANSI-stripping helpers
+
+### Risks
+
+- The variable is typer-internal. A typer release could rename or drop it, and CI
+  help-text tests would fail again with no change here. Decision 2's assertion makes
+  that failure show up in this repo's own scaffold test first
+- Step 1 may find that an older typer the template allows does not read the
+  variable. Then the template's lower bound on typer rises with this change, or the
+  workflow sets a second variable for the older range
