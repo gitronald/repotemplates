@@ -23,7 +23,7 @@ __all__ = [
     "STATES",
     "SymlinkState",
     "checkouts",
-    "git_error",
+    "git_checkout",
     "git_root",
     "git_state",
     "ignore_line",
@@ -243,29 +243,29 @@ def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str] | None:
         return None
 
 
-def git_root(path: Path) -> Path | None:
-    """The top of the checkout ``path`` is in, or None outside git."""
-    result = _git(path, "rev-parse", "--show-toplevel")
-    if result is None or result.returncode != 0:
-        return None
-    return Path(result.stdout.strip())
+def git_checkout(path: Path) -> tuple[Path | None, str | None]:
+    """The top of the checkout ``path`` is in, and why git could not say.
 
-
-def git_error(path: Path) -> str | None:
-    """Why git could not say whether ``path`` is in a checkout, else None.
-
-    No git on the machine and a path outside any repository are answers, not
-    errors. Anything else (a damaged ``.git``, a repository git refuses to
-    read) leaves the ignore check unanswered, which must not read as ``no git``.
+    Both are None outside git: no git on the machine and a path outside any
+    repository are answers, not errors. Anything else (a damaged ``.git``, a
+    repository git refuses to read) gives no top and git's own message, since
+    it leaves the ignore check unanswered, which must not read as ``no git``.
     """
     result = _git(path, "rev-parse", "--show-toplevel")
-    if result is None or result.returncode == 0:
-        return None
+    if result is None:
+        return None, None
+    if result.returncode == 0:
+        return Path(result.stdout.strip()), None
     message = result.stderr.strip()
     if "not a git repository" in message:
-        return None
+        return None, None
     first = message.splitlines()[0] if message else f"exit {result.returncode}"
-    return first.removeprefix("fatal: ")
+    return None, first.removeprefix("fatal: ")
+
+
+def git_root(path: Path) -> Path | None:
+    """The top of the checkout ``path`` is in, or None outside git."""
+    return git_checkout(path)[0]
 
 
 def ignore_line(symlink: Symlink) -> str:
@@ -282,10 +282,13 @@ def ignore_line(symlink: Symlink) -> str:
 
 
 def git_state(
-    root: Path, symlink: Symlink, in_git: bool, *, failed: bool = False
+    root: Path, symlink: Symlink, in_git: bool, *, error: str | None = None
 ) -> str:
-    """ignored, not ignored, tracked, no git, or git failed."""
-    if failed:
+    """ignored, not ignored, tracked, no git, or git failed.
+
+    ``error`` is why git could not read the repository, from ``git_checkout``.
+    """
+    if error is not None:
         return "git failed"
     if not in_git:
         return "no git"

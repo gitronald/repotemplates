@@ -157,7 +157,12 @@ def _from_detection(
         # to it is in My Drive. The directories above the name cannot be
         # listed, so the path is tried whole. A folder in its owner's own
         # My Drive has no such path, and comes from a checkout, the setting,
-        # or asking
+        # or asking. A name is a label and may hold a slash; only one that is
+        # a single path component is tried, so it cannot lead out of the id
+        if PurePosixPath(symlink.name).parts != (symlink.name,) or (
+            symlink.name in (".", "..") or "\\" in symlink.name
+        ):
+            return []
         roots = [
             g / SHORTCUT_TARGETS / symlink.folder_id / symlink.name
             for g in google_roots(machine)

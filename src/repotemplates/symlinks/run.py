@@ -21,7 +21,7 @@ from repotemplates.symlinks.state import (
     BLOCKING,
     SymlinkState,
     checkouts,
-    git_error,
+    git_checkout,
     git_root,
     git_state,
     ignore_line,
@@ -176,13 +176,13 @@ def check_checkout(root: Path) -> CheckoutReport:
     if symlinks is None:
         assert done is not None
         return done
-    in_git = git_root(root) is not None
-    error = git_error(root)
+    top, error = git_checkout(root)
+    in_git = top is not None
     reports = tuple(
         _report(
             symlink,
             inspect_symlink(root, symlink),
-            git_state(root, symlink, in_git, failed=error is not None),
+            git_state(root, symlink, in_git, error=error),
             error=error,
         )
         for symlink in symlinks
@@ -268,8 +268,8 @@ def create_symlinks(
         )
         return CheckoutReport(root.name, str(root), True, problems=problems)
     setting = load_setting(machine.setting_path)
-    in_git = git_root(root) is not None
-    error = git_error(root)
+    top, error = git_checkout(root)
+    in_git = top is not None
     here = os.path.realpath(root)
     others = (
         [c for c in checkouts(root) if os.path.realpath(c) != here] if in_git else []
@@ -278,13 +278,13 @@ def create_symlinks(
     reports: list[SymlinkReport] = []
     for symlink in symlinks:
         found = inspect_symlink(root, symlink)
-        git = git_state(root, symlink, in_git, failed=error is not None)
+        git = git_state(root, symlink, in_git, error=error)
         is_symlink = found.state not in ("missing", *BLOCKING)
 
         def done(action: str, *extra: str, source: str | None = None) -> None:
             # The checks, read again after any write
             after = inspect_symlink(root, symlink)
-            again = git_state(root, symlink, in_git, failed=error is not None)
+            again = git_state(root, symlink, in_git, error=error)
             reports.append(
                 _report(
                     symlink,

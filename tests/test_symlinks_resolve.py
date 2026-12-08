@@ -584,6 +584,18 @@ def test_another_id_or_name_is_not_this_drive_folder(machine: Machine) -> None:
     assert run(replace(FOLDER, name="Renamed"), machine).chosen is None
 
 
+@pytest.mark.parametrize("name", ["../../My Drive/Private", "..", "a/b", "a\\b"])
+def test_a_name_that_is_not_one_folder_is_never_joined_into_a_path(
+    machine: Machine, name: str
+) -> None:
+    shortcut_target(machine, "x")
+    (machine.mnt_root / "x" / "My Drive" / "Private").mkdir(parents=True)
+    (machine.mnt_root / "x" / ".shortcut-targets-by-id" / "1AbCdEf" / "a" / "b").mkdir(
+        parents=True
+    )
+    assert run(replace(FOLDER, name=name), machine).chosen is None
+
+
 def test_a_drive_folder_on_two_accounts_is_never_guessed(machine: Machine) -> None:
     first = shortcut_target(machine, "x")
     second = shortcut_target(machine, "y")

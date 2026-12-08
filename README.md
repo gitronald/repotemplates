@@ -370,8 +370,9 @@ It also reports whether git ignores the path (`ignored`, `not ignored`,
 `tracked`, `no git`, or `git failed`); a symlink counts as `ok` only when it is
 ignored or there is no git. `git failed` is a repository git could not read (a
 damaged `.git`, an owner git does not trust), which leaves the ignore check
-unanswered, so it stops the symlink as `not ignored` does. `create` adds an action: `created`, `repointed`, `kept`, `blocked`,
-`unresolved`, or `failed`.
+unanswered, so it stops the symlink as `not ignored` does. An `unreadable`
+path stops it too. `create` adds an action: `created`, `repointed`, `kept`,
+`blocked`, `unresolved`, or `failed`.
 
 `create` writes the symlinks, the directories they sit in, and your setting,
 and nothing else. It never moves or deletes what is in the
