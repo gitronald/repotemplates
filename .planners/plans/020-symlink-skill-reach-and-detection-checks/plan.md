@@ -114,3 +114,7 @@ since both are about how the skill is installed. Item 3 last, and only if wanted
     - Item 3: not built. `check` reads a repo against the template, and a repo's symlinks are not part of the template. `symlink check` already exits 1 and names the fix, which a repo's tests or setup can call
     - Docs: the README's skills section, the skill's own section on adding a record, the host's docstring, and the changelog
     - Suite: 313 passed; ruff and pyrefly clean
+- **2026-12-07T22:00:22-08:00** — Close gate: the full review, posted to the PR.
+    - Checks at 9fd28cf, after merging the base once: ruff check, ruff format --check, pyrefly, and the suite (317 passed)
+    - Review follow-up: four findings. Fixed, each at the source: a drive folder's name was joined into a path unchecked, and a name may hold a slash or `..` (now only a name that is one path component is tried, with a test); git was asked the same question twice per run (one call now returns the top and the error); the README did not say an unreadable path stops `create`. Conscious no-op: a root inside a bare repository reads `git failed`, which blocks, and no record belongs there
+    - Items 4 and 5, the dropped mount of item 6, and the owner's side of item 7 are carried by plan 021 (symlink-checks-on-macos), a draft
