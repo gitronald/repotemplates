@@ -1,8 +1,8 @@
 ---
 id: 20
 slug: symlink-skill-reach-and-detection-checks
-status: draft
-branch:
+status: active
+branch: feature/020-symlink-skill-reach-and-detection-checks
 created: 2026-12-07T14:08:00-08:00
 concluded:
 pr:
@@ -94,3 +94,8 @@ since both are about how the skill is installed. Item 3 last, and only if wanted
   - Nothing is declared here for it. This repo gets the capability by raising its floor on pkgskills once that ships
   - The same plan stops a global install from deleting a local skill stub. Today a global install run inside a repo removes every local copy this host generated there, which would delete a setup-symlinks stub the repo carries on purpose
   - Item 1, how a local stub calls the CLI, is this repo's: the host's local prefix defaults to uv run, and the host here does not set it. The prefix is one value for every local stub the host writes
+- **2026-12-07T21:52:50-08:00** — Activated.
+  - Branch: `feature/020-symlink-skill-reach-and-detection-checks`
+  - Base: `dev` at `e38250f`
+  - Worktree: `.worktrees/020-symlink-skill-reach-and-detection-checks`
+  - PR: pending
