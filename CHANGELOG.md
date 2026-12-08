@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.21.1] - 2026-12-07
+
 ### Changed
 
 - The template's `planners-index` hook runs `planners index . --after-merge`,
