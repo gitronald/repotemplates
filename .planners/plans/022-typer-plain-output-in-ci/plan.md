@@ -58,8 +58,8 @@ problem each wrote their own fix, mostly a helper that strips ANSI codes from
    so a scaffolded repo whose workflow lost the line fails in CI on its first push
    and not on a later, unrelated test
 3. **This repo's own workflow gets the same line** (`.github/workflows/test.yml`, the
-   `python` job). `tests/test_cli.py` and three other files here use `CliRunner`
-   and have no guard
+   `python` job). `tests/conftest.py`, `tests/test_host.py`, and
+   `tests/test_symlinks_run.py` use `CliRunner`, and nothing here guards them
 4. **Not `NO_COLOR` or `TERM=dumb`.** Step 1 checks this before the change is made:
    whether either gives plain help text while `GITHUB_ACTIONS` is set. If one does,
    prefer it, since it is a public convention and the underscore variable is
