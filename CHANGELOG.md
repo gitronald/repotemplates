@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-07
+
 ### Added
 
 - `repotemplates uninstall [SKILL]... [--local] --yes` removes the skill stubs
