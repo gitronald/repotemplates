@@ -318,6 +318,8 @@ check ".gitattributes unions the planners index" \
     grep -qxF '.planners/README.md merge=union' "$P/.gitattributes"
 check "planners-index hook scaffolded for post-merge" \
     grep -qF 'id: planners-index' "$P/.pre-commit-config.yaml"
+check "planners-index hook passes --after-merge" \
+    grep -qxF '        entry: uv run planners index . --after-merge' "$P/.pre-commit-config.yaml"
 check "hooks default to the pre-commit stage" \
     grep -qxF 'default_stages: [pre-commit]' "$P/.pre-commit-config.yaml"
 check "post-merge hook type installed" \
