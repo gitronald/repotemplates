@@ -28,6 +28,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   stub declares `repotemplates` in its dev group, since the stub calls
   `uv run repotemplates`.
 
+- The template's pins: `astral-sh/setup-uv` v10.4.1, `ruff-pre-commit` v0.17.6,
+  `actions/create-github-app-token` v3.4.0, and `renovatebot/github-action`
+  v46.3.15. `repotemplates upgrade` carries them to a repo. The Renovate action
+  stays on v46: v47 moves to a new major of Renovate and is inside its
+  14-day cooldown.
+
 ### Fixed
 
 - `symlink check` and `symlink create` ended in a traceback when a folder above
