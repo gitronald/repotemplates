@@ -27,7 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   install on the same machine no longer removes it. A repo that carries the
   stub declares `repotemplates` in its dev group, since the stub calls
   `uv run repotemplates`.
-
+- Command examples put the name before the options, in the README, the
+  skill bodies, and `init.sh`'s usage: `repotemplates init ~/repos/myproject
+  --license apache-2.0`. Both orders run, as before.
 - The template's pins: `astral-sh/setup-uv` v10.4.1, `ruff-pre-commit` v0.17.6,
   `actions/create-github-app-token` v3.4.0, and `renovatebot/github-action`
   v46.3.15. `repotemplates upgrade` carries them to a repo. The Renovate action
