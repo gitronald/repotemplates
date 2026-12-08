@@ -106,6 +106,7 @@ uv tool install repotemplates   # or run it once: uvx repotemplates check
 | `repotemplates symlink create [repo]` | Make a repo's missing symlinks into cloud-synced folders, then check them |
 | `repotemplates skill [name]` | Print a bundled skill's instructions |
 | `repotemplates install` | Write the skill stubs Claude Code and Codex read |
+| `repotemplates uninstall` | Remove the skill stubs it wrote, all or by name |
 | `repotemplates path template\|scripts` | Print the directory of the template or scripts this release ships |
 | `repotemplates version` | Print the installed release |
 
@@ -424,7 +425,11 @@ An install or a check with no name covers every skill; with a name, only that
 one. The stub checks and repairs itself by name, and a global install on the
 same machine leaves it in place. A local stub calls `uv run repotemplates`,
 which finds the command only in the repo's own environment, so the repo
-declares `repotemplates` in its dev group. A repo that is not a uv project
+declares `repotemplates` in its dev group; the install warns when it does
+not. A repo that once ran `repotemplates install --local` holds all four
+stubs, and `repotemplates uninstall install-template install-renovatabot
+check-publishing --local --yes` removes the other three and leaves
+`setup-symlinks` carried. A repo that is not a uv project
 carries no stub: its README names `uvx repotemplates symlink create`, and the
 command is complete without the skill.
 
