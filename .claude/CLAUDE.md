@@ -14,7 +14,7 @@ makes every write to the payload awkward:
 - **Editing** an existing `template/.claude/` file: plain `git add` refuses
   here too, so stage it with `git add -u template/.claude/<file>` — `-u`
   considers only already-tracked files, so the ignore rule does not apply.
-  (`git update-index template/.claude/<file>` and `git commit -a` also work.)
+  (`git update-index template/.claude/<file>` also works.)
 - **Adding** a new file under `template/.claude/`: plain `git add` refuses
   (path is ignored). Enter it into the index once with:
 
@@ -45,8 +45,9 @@ planners install --check     # both hooks should report `active`
 A fresh clone has neither hook registered until this runs, and nothing warns about
 it — commits and merges simply skip the checks.
 
-`planners` is the one tool expected to be installed globally (`uv tool install
-planners`), so the hook entries here call bare `planners`. Everything else a
+`planners` (`uv tool install planners`) and `stanza` (its own installer) are the
+tools expected to be installed globally, so the hook entries here call bare
+`planners`. Everything else a
 contributor needs should come from the repo: add dev tooling to the root
 `pyproject.toml`'s `dev` group rather than telling people to install it
 machine-wide.
