@@ -62,9 +62,10 @@ def _root(
         bool,
         typer.Option(
             "--version",
+            "-V",
             callback=_version_callback,
             is_eager=True,
-            help="Print the installed release and exit.",
+            help="Show the installed repotemplates version and exit.",
         ),
     ] = False,
 ) -> None:

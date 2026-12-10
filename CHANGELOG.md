@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `repotemplates -V` is the short form of `--version`.
+- The template's CLI answers `--version` and `-V` with one plain line,
+  `<name> <version>`, read from the installed package's metadata (`0+unknown`
+  without it). The flag is eager, so it answers before any other option or
+  argument is read. The template's tests cover both forms.
+
+### Changed
+
+- The template's CLI has a root callback, so its sample command is run as
+  `<name> hello`. A repo scaffolded earlier keeps its own CLI module.
+
 ## [0.21.1] - 2026-12-07
 
 ### Changed

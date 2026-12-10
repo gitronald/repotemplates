@@ -25,6 +25,12 @@ def real_repo(tmp_path: Path) -> Path:
 def test_version() -> None:
     assert run_cli("version") == (0, f"{paths.version()}\n")
     assert run_cli("--version") == (0, f"repotemplates {paths.version()}\n")
+    assert run_cli("-V") == (0, f"repotemplates {paths.version()}\n")
+    # Eager: answers before the rest of the line is read.
+    assert run_cli("--version", "no-such-command") == (
+        0,
+        f"repotemplates {paths.version()}\n",
+    )
 
 
 @pytest.mark.parametrize(
