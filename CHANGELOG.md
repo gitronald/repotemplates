@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The template's `CLAUDE.md` no longer ends with a **Release Automation**
+  section. It showed `stanza release` without `-y` and listed the one-time
+  `stanza init`; stanza's own rule (`stanza rules install`) is the reference
+  for releases. An existing repo can delete the section from its copy.
 - The template's CLI has a root callback, so its sample command is run as
   `<name> hello`. A repo scaffolded earlier keeps its own CLI module.
 

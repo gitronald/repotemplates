@@ -31,12 +31,3 @@ uv run pyrefly check
 
 A `Stop` hook (`.claude/hooks/lint-typecheck.sh`) enforces this automatically,
 but run them yourself as you work — don't wait for the hook to surface errors.
-
-## Release Automation
-
-Use [stanza](https://github.com/gitronald/stanza) for release workflows:
-
-```bash
-stanza release [patch|minor|major|prerelease]
-stanza init
-```
