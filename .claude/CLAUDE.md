@@ -1,7 +1,5 @@
 # repotemplates
 
-This file provides guidance to [Claude Code](claude.ai/code).
-
 ## Template .claude payload
 
 `template/.gitignore` ignores `.claude/` so that generated repos receive the

@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The template's `CLAUDE.md` is titled with the project's name, and drops the
+  "This file provides guidance" line and the **Before finishing a task**
+  section, whose checks the `Stop` hook runs at every stop. `install-template`
+  removes an unchanged copy of that section from a repo where the hook is wired.
 - The template's `CLAUDE.md` no longer ends with a **Release Automation**
   section. It showed `stanza release` without `-y` and listed the one-time
   `stanza init`; stanza's own rule (`stanza rules install`) is the reference

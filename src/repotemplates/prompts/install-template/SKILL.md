@@ -146,7 +146,7 @@ overwrite" below.
 | `.gitignore` | merge entries | merge entries |
 | `.claude/settings.json`, `.claude/hooks/lint-typecheck.sh` | copy when absent; when `settings.json` exists, merge the `Stop` hook in and **ask** about anything else that differs — never copy over it (see note); apply in the main checkout when `.claude/` is gitignored (see preflight) | same |
 | `.claude/settings.local.json` (not shipped) | never — leave a target's copy alone (see note) | same |
-| `.claude/CLAUDE.md` | relocate if misplaced; never overwrite its content, except the `## Development` tooling bullets and the "Before finishing a task" check list (see note) | same |
+| `.claude/CLAUDE.md` | relocate if misplaced; never overwrite its content, except the `## Development` tooling bullets and the template's old "Before finishing a task" section (see note) | same |
 | `.github/workflows/test.yml` | sync (full Python matrix, `UV_PYTHON` env pin **and** `--python` on `uv sync` — see note, SHA-pinned actions) | adapt: single Python from `.python-version`; drop pytest step if no tests; SHA-pinned actions |
 | `.github/workflows/publish.yml` | sync | skip, and list it in the stamp's `omit` |
 | `.github/dependabot.yml` (or renovate pair) | ensure one automation exists; reconcile each ecosystem (groups, cooldown, `target-branch` — see note); set repo alert toggles (see note) | same |
@@ -273,12 +273,12 @@ Notes:
   by their leading label, keep any repo-specific bullets and text outside that
   section untouched, and skip a bullet the repo has clearly customized (a
   different command, extra flags).
-  The second is the "Before finishing a task" check list, at whatever heading
-  level and wherever the repo keeps it: it names the checks the `Stop` hook
-  runs, so when the upgrade brings a new hook, bring the list and its count
-  ("both checks", "all three checks") to the template's. A repo with an older
-  hook may list `ruff check` and `pyrefly check` only, while the current hook
-  also runs `ruff format --check`. Keep any checks the repo added.
+  The second is the "Before finishing a task" section, at whatever heading
+  level and wherever the repo keeps it. The template no longer ships it: the
+  `Stop` hook runs the checks at every stop, so the section repeats what is
+  enforced. Once the hook is wired, remove a copy that holds only the
+  template's text (two or three check commands and the sentence naming the
+  hook). Leave a section the repo has added its own checks or text to.
 - **Tracking `.claude/` is a per-repo decision.** The template default ignores
   `.claude/` in the target's `.gitignore`, so the payload lands on disk but is
   never committed. A repo may instead choose to track part of it (commonly
