@@ -487,7 +487,7 @@ tests/
 ├── dependabot.yml             # or the Renovate pair, per --deps
 ├── renovate.json
 ├── workflows/
-│   ├── test.yml
+│   ├── test.yml               # sets TERM=dumb, see below
 │   ├── publish.yml            # off until PUBLISH_ENABLED is true
 │   └── renovate.yml
 CHANGELOG.md
@@ -498,3 +498,16 @@ pyproject.toml
 .pre-commit-config.yaml
 .python-version
 ```
+
+The test workflow sets `TERM: dumb` for its job. typer styles `--help` and
+usage errors whenever `GITHUB_ACTIONS` is set, inside `typer.testing.CliRunner`
+too, and the style codes split option names, so an assertion such as
+`"--name" in result.output` passes locally and fails in CI. A dumb terminal
+gets plain text. To see a CI-only failure of this kind locally:
+
+```bash
+GITHUB_ACTIONS=true uv run pytest
+```
+
+The sample test reads `--help`, so a workflow that lost the line fails on its
+first push.

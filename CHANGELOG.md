@@ -17,6 +17,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The template's test workflow sets `TERM: dumb` for its job, and the sample
+  test asserts on `--help` text. typer styles help and usage errors whenever
+  `GITHUB_ACTIONS` is set, inside `CliRunner` too, so a test that read an
+  option name from help passed locally and failed in CI. `repotemplates
+  upgrade` carries the line to an existing repo. Upgrade notes:
+  - A repo that lists `.github/workflows/test.yml` in its stamp table's `keep`
+    does not take the line. Its file reads `kept-behind` after this release;
+    add the line by hand when the change is reviewed.
+  - A repo whose tests strip ANSI codes keeps working. The helpers are no
+    longer needed in CI and may be removed at leisure.
+  - A repo whose tests set `_TYPER_FORCE_DISABLE_TERMINAL` themselves may drop
+    it once its workflow has the line. Keeping it is harmless, and it also
+    covers a local run made with `GITHUB_ACTIONS=true`.
+  - Reproduce a CI-only failure locally with `GITHUB_ACTIONS=true uv run pytest`.
 - The template's `CLAUDE.md` is titled with the project's name, and drops the
   "This file provides guidance" line and the **Before finishing a task**
   section, whose checks the `Stop` hook runs at every stop. `install-template`

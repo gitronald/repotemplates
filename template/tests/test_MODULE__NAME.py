@@ -16,6 +16,17 @@ def test_hello() -> None:
     assert "Hello from PROJECT__NAME!" in result.output
 
 
+def test_help_is_plain_text() -> None:
+    """Fails in CI when the test workflow no longer sets TERM: dumb.
+
+    typer styles help whenever GITHUB_ACTIONS is set, and the style codes split
+    option names. Reproduce with: GITHUB_ACTIONS=true uv run pytest
+    """
+    result = runner.invoke(app, ["--help"])
+    assert result.exit_code == 0
+    assert "--version" in result.output
+
+
 @pytest.mark.parametrize("flag", ["--version", "-V"])
 def test_version_flag(flag: str) -> None:
     result = runner.invoke(app, [flag])
