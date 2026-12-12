@@ -1,8 +1,8 @@
 ---
 id: 22
 slug: typer-plain-output-in-ci
-status: draft
-branch:
+status: active
+branch: feature/022-typer-plain-output-in-ci
 created: 2026-12-08T02:12:20-08:00
 concluded:
 pr:
@@ -114,3 +114,11 @@ problem each wrote their own fix, mostly a helper that strips ANSI codes from
 - Step 1 may find that an older typer the template allows does not read the
   variable. Then the template's lower bound on typer rises with this change, or the
   workflow sets a second variable for the older range
+
+## Log
+
+- **2026-12-11T21:27:24-08:00** — Activated.
+  - Branch: `feature/022-typer-plain-output-in-ci`
+  - Base: `dev` at `85a7834`
+  - Worktree: `.worktrees/022-typer-plain-output-in-ci`
+  - PR: pending
