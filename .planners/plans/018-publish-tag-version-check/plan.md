@@ -106,6 +106,14 @@ A sketch of the step, to be settled in implementation:
   - Base: `dev` at `be605be`
   - Worktree: `.worktrees/018-publish-tag-version-check`
   - PR: pending
+- **2026-12-13T14:56:32-08:00** — Added the tag check to both publish workflows.
+    - Open question 1, answered by the owner on 2026-12-13: compare the tag with the built file (decision 2)
+    - The step is the plan's sketch with one change: the files listed in the error are joined onto one line, since a workflow annotation is one line and `ls dist` prints one file a line
+    - The non-normalised tag, listed as not verified: `v1.0.0-rc1` against a built `1.0.0rc1` fails the check, as the Risks section expected. A test asserts it, and the guide says to write the tag in the normalised form
+    - Tests (`tests/test_publish_workflow.py`) read the step's script out of each workflow file and run it with `bash -e` against a scratch `dist/`: matching stable and prerelease tags pass; a tag on the wrong commit, a stable tag on a prerelease tree, a version that only ends with the tag's (`11.2.0` for `v1.2.0`), a non-normalised tag, a bare `v`, an empty `dist/`, and a wheel with no sdist all fail. The two copies' scripts are asserted equal
+    - The `check-publishing` skill prompt is unchanged: it lists no workflow steps
+    - Checks at this commit: ruff format, ruff check, pyrefly (0 errors), pytest (342 passed), `tests/portability.test.sh`, and `tests/init.test.sh`. Not verified: the step has not run on a GitHub runner, since that takes a tag push
+    - Plan 023's branch adds a `permissions` block to the same `build` job in both files, so whichever of the two merges second may need a merge of dev first
 
 ## Handoff
 
