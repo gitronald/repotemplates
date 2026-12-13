@@ -2,9 +2,9 @@
 
 | # | Plan | Status | Concluded | PR |
 |---|---|---|---|---|
+| 018 | [Check the release tag against the package version before publishing](plans/018-publish-tag-version-check/plan.md) | active | — | [#96](https://github.com/gitronald/repotemplates/pull/96) |
 | 023 | [Add a --version option to the scaffold CLI and read-only permissions to the publish build job](plans/023-cli-version-and-build-permissions/plan.md) | active | — | — |
 | 022 | [Turn off typer's forced terminal styling in the template's test workflow](plans/022-typer-plain-output-in-ci/plan.md) | active | — | — |
-| 018 | [Check the release tag against the package version before publishing](plans/018-publish-tag-version-check/plan.md) | active | — | — |
 | 021 | [Check symlink detection on macOS and a mount that drops in use](plans/021-symlink-checks-on-macos/plan.md) | draft | — | — |
 | 011 | [Ship multiple templates: python-package, bash, and python-workspace](plans/011-multiple-templates/plan.md) | draft | — | — |
 | 009 | [Offer CodeQL default setup on public repos](plans/009-codeql-default-setup/plan.md) | draft | — | — |

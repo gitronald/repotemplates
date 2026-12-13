@@ -5,7 +5,7 @@ status: active
 branch: feature/018-publish-tag-version-check
 created: 2026-12-07T11:15:39-08:00
 concluded:
-pr:
+pr: https://github.com/gitronald/repotemplates/pull/96
 ---
 
 # Check the release tag against the package version before publishing
@@ -114,6 +114,7 @@ A sketch of the step, to be settled in implementation:
     - The `check-publishing` skill prompt is unchanged: it lists no workflow steps
     - Checks at this commit: ruff format, ruff check, pyrefly (0 errors), pytest (342 passed), `tests/portability.test.sh`, and `tests/init.test.sh`. Not verified: the step has not run on a GitHub runner, since that takes a tag push
     - Plan 023's branch adds a `permissions` block to the same `build` job in both files, so whichever of the two merges second may need a merge of dev first
+- **2026-12-13T14:56:48-08:00** — PR opened: https://github.com/gitronald/repotemplates/pull/96
 
 ## Handoff
 
