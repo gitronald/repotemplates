@@ -250,9 +250,10 @@ def stamp(
     Sets ``version`` in ``[tool.repotemplates]`` to this release, keeping
     ``omit`` and ``keep`` and writing the template's comment line, and renames
     a ``[tool.proj-template]`` table. A ``keep`` entry whose file is now the
-    template's copy is dropped. Refuses while check still reports anything
-    but the stamp behind (pass --force to stamp anyway). Exits 0 when stamped or
-    already stamped, 2 on a usage error or a refusal.
+    template's copy is dropped, when ``keep`` is a one-line inline table.
+    Refuses while check still reports anything but the stamp behind (pass
+    --force to stamp anyway). Exits 0 when stamped or already stamped, 2 on a
+    usage error or a refusal.
     """
     _require_dir(repo)
     installed = paths.version()
