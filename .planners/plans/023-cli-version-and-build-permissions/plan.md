@@ -1,8 +1,8 @@
 ---
 id: 23
 slug: cli-version-and-build-permissions
-status: draft
-branch:
+status: active
+branch: feature/023-cli-version-and-build-permissions
 created: 2026-12-08T03:17:38-08:00
 concluded:
 pr:
@@ -94,3 +94,11 @@ package was adopted at 0.21.1 and then released:
 - A `__version__` attribute on the scaffold package.
 - Plan 018's tag-against-version check in `publish.yml`. It edits the same
   file; whichever lands second rebases on the first.
+
+## Log
+
+- **2026-12-13T12:17:32-08:00** — Activated.
+  - Branch: `feature/023-cli-version-and-build-permissions`
+  - Base: `dev` at `99d4ff4`
+  - Worktree: `.worktrees/023-cli-version-and-build-permissions`
+  - PR: pending

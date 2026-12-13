@@ -1,8 +1,8 @@
 ---
 id: 18
 slug: publish-tag-version-check
-status: draft
-branch:
+status: active
+branch: feature/018-publish-tag-version-check
 created: 2026-12-07T11:15:39-08:00
 concluded:
 pr:
@@ -98,6 +98,14 @@ A sketch of the step, to be settled in implementation:
 - **A project name with a version-like suffix** could match the glob by
   accident. The pattern anchors on `-<version>.tar.gz`, which only the
   version segment ends.
+
+## Log
+
+- **2026-12-13T14:55:21-08:00** — Activated.
+  - Branch: `feature/018-publish-tag-version-check`
+  - Base: `dev` at `be605be`
+  - Worktree: `.worktrees/018-publish-tag-version-check`
+  - PR: pending
 
 ## Handoff
 

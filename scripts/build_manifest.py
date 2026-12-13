@@ -4,9 +4,11 @@ Usage:
     uv run python scripts/build_manifest.py           # write the manifest
     uv run python scripts/build_manifest.py --check   # exit 1 when it is stale
 
-Run on dev after each release, once its tag exists, and commit the result. The
-manifest lists the tags older than VERSION: an install fingerprints the template
-it ships at run time, so a release never needs an entry for itself.
+Run on dev after each release, once its tag exists, and commit the result. Run
+`git fetch --tags` first so the local tags are current. The manifest lists the
+tags older than VERSION: an install fingerprints the template it ships at run
+time, so a release never needs an entry for itself. tests/test_manifest.py fails
+on dev while the manifest lacks a tag older than VERSION.
 """
 
 from __future__ import annotations
