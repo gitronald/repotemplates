@@ -1,7 +1,7 @@
 ---
 id: 23
 slug: cli-version-and-build-permissions
-status: active
+status: implemented
 branch: feature/023-cli-version-and-build-permissions
 created: 2026-12-08T03:17:38-08:00
 concluded:
@@ -111,3 +111,4 @@ package was adopted at 0.21.1 and then released:
   - `check-publishing` re-read: nothing stale. The trusted-publishers guide names the build job's grant
   - Checks: ruff, ruff format, pyrefly, 327 pytest tests, `tests/init.test.sh`, and `tests/portability.test.sh` pass
   - Not done: step 6, the patch release, which is the owner's
+- **2026-12-13T12:21:41-08:00** — Implemented: 5 commits ahead of `dev`.
