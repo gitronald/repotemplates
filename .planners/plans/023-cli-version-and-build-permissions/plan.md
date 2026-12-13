@@ -5,7 +5,7 @@ status: active
 branch: feature/023-cli-version-and-build-permissions
 created: 2026-12-08T03:17:38-08:00
 concluded:
-pr:
+pr: https://github.com/gitronald/repotemplates/pull/94
 ---
 
 # Add a --version option to the scaffold CLI and read-only permissions to the publish build job
@@ -102,3 +102,4 @@ package was adopted at 0.21.1 and then released:
   - Base: `dev` at `99d4ff4`
   - Worktree: `.worktrees/023-cli-version-and-build-permissions`
   - PR: pending
+- **2026-12-13T12:21:35-08:00** — PR opened: https://github.com/gitronald/repotemplates/pull/94
