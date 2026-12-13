@@ -27,6 +27,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - `install-template` asks a package with a console script for `--version`
   (one line, `<name> <version>`), and has the repo add it to its own CLI when
   the command lacks it.
+- The publish workflow, the template's and this repo's own, checks that the
+  pushed tag names the version it built before anything is uploaded. The build
+  job fails when no `dist/*-<version>.tar.gz` matches the tag without its
+  leading `v`, so a tag on the wrong commit no longer uses up a version on
+  PyPI. A tag must be in the version's normalised form (`v1.0.0rc1`, not
+  `v1.0.0-rc1`). Scaffolded repos receive the step at their next upgrade.
 - The template's `CLAUDE.md` is titled with the project's name, and drops the
   "This file provides guidance" line and the **Before finishing a task**
   section, whose checks the `Stop` hook runs at every stop. `install-template`
