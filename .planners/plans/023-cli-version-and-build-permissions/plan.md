@@ -1,10 +1,10 @@
 ---
 id: 23
 slug: cli-version-and-build-permissions
-status: implemented
+status: done
 branch: feature/023-cli-version-and-build-permissions
 created: 2026-12-08T03:17:38-08:00
-concluded:
+concluded: 2026-12-13T15:36:55-08:00
 pr: https://github.com/gitronald/repotemplates/pull/94
 ---
 
@@ -117,3 +117,18 @@ package was adopted at 0.21.1 and then released:
   - Conscious no-op: `_plan_stamp_write` calls `set_stamp` twice, once plain and once with the drop, to choose its wording. Folding it into one pass would run the drop on text already converted back to CRLF, where it finds nothing, so a CRLF `pyproject.toml` would keep its stale entries. The two calls stay.
   - The keep edit was also probed on prefix pairs, single-quoted and bare keys, comments holding the entry text, an emptied list, and multi-line and trailing-comma forms; nothing was found.
   - Checks: ruff, ruff format, pyrefly, pytest 328 passed, and the portability and stubbed init tests.
+
+## Retrospective
+
+- Editing `keep` in place, as text, keeps the user's file as they wrote it.
+  The price is a narrow contract: one-line inline tables only. That limit has
+  to be stated wherever the behaviour is described, and the review found the
+  one place (the help text) where it was not.
+- The "simplification" the review proposed would have broken CRLF files, and
+  no test would have said so. The stamp path normalises line endings and
+  converts back, so the order of its steps is part of its correctness. A
+  CRLF case with a `keep` entry is the test this code is missing.
+- The branch needed a merge of the base before it could be reviewed on its
+  own diff, because another plan had moved the same job in the workflow
+  files. Small plans in one repo meet in the changelog and the workflows
+  more than in the code.
