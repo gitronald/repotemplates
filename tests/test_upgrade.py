@@ -604,6 +604,102 @@ def test_kept_file_behind_holds_the_stamp(
     assert refused is not None and HOOK in refused
 
 
+def keep_of(repo: Path) -> object:
+    data = tomllib.loads((repo / "pyproject.toml").read_text())
+    return data["tool"]["repotemplates"].get("keep")
+
+
+def test_keep_entry_is_dropped_once_the_file_is_the_templates(
+    make_repo: MakeRepo, template: Path, manifest: Manifest
+) -> None:
+    """The template took the repo's change: the file reads current, and the
+    stamp write takes the entry out."""
+    repo = kept(make_repo, "kept-same", "0.1.0")
+    write(repo, HOOK, NEW_HOOK)
+    plan = plan_upgrade(repo, template, manifest, "0.2.0")
+    action = next(a for a in plan.actions if a.path == HOOK)
+    assert (action.action, action.reason) == ("keep", "current")
+    assert plan.complete and plan.stamp == "0.2.0"
+    assert plan.stamp_reason == (
+        f"0.1.0 -> 0.2.0; keep dropped for {HOOK}, now the template's copy"
+    )
+    apply(plan)
+    assert stamp_of(repo) == "0.2.0" and keep_of(repo) is None
+    files = {f.path: f for f in check_repo(repo, template, manifest, "0.2.0").files}
+    assert files[HOOK].status == "current"
+
+
+def test_keep_entry_is_dropped_with_a_file_upgrade_rewrites(
+    make_repo: MakeRepo, template: Path, manifest: Manifest
+) -> None:
+    repo = kept(make_repo, "kept-earlier", "0.1.0")
+    write(repo, HOOK, OLD_HOOK)
+    plan = plan_upgrade(repo, template, manifest, "0.2.0")
+    apply(plan)
+    assert (repo / HOOK).read_bytes() == NEW_HOOK
+    assert keep_of(repo) is None
+
+
+def test_stamp_drops_a_stale_keep_entry_and_leaves_the_rest(
+    make_repo: MakeRepo, template: Path, manifest: Manifest
+) -> None:
+    repo = make_repo("kept-two", version=None, hooks={"Stop": []})
+    write(
+        repo,
+        "pyproject.toml",
+        '[tool.repotemplates]\nversion = "0.2.0"\n'
+        f'keep = {{"{HOOK}" = "0.1.0", "{SETTINGS}" = "0.2.0"}}\n'
+        'omit = ["a.yml"]\n',
+    )
+    plan = plan_stamp(repo, template, manifest, "0.2.0")
+    assert plan.refused is None and plan.stamp == "0.2.0"
+    assert plan.stamp_reason == (
+        f"already 0.2.0; stamp comment refreshed; keep dropped for {HOOK}, "
+        "now the template's copy"
+    )
+    apply(plan)
+    assert keep_of(repo) == {SETTINGS: "0.2.0"}
+    data = tomllib.loads((repo / "pyproject.toml").read_text())
+    assert data["tool"]["repotemplates"]["omit"] == ["a.yml"]
+    again = plan_stamp(repo, template, manifest, "0.2.0")
+    assert again.stamp is None and again.stamp_reason == "already 0.2.0"
+
+
+@pytest.mark.parametrize(
+    "keep",
+    [
+        # Each is a form the stamp write does not edit
+        '[tool.repotemplates.keep]\n"a.yml" = "0.1.0"\n',
+        "keep.'a.yml' = \"0.1.0\"\n",
+    ],
+)
+def test_set_stamp_leaves_a_keep_it_cannot_edit(keep: str) -> None:
+    text = f'[tool.repotemplates]\nversion = "0.1.0"\n{keep}'
+    out = set_stamp(text, "0.2.0", drop_keep=["a.yml"])
+    assert tomllib.loads(out)["tool"]["repotemplates"]["keep"] == {"a.yml": "0.1.0"}
+
+
+@pytest.mark.parametrize(
+    ("keep", "after"),
+    [
+        # The comment goes with the line, and stays while an entry is left
+        ('keep = {"a.yml" = "0.1.0"}  # adds a job\n', ""),
+        (
+            'keep = {"a.yml" = "0.1.0", "b}.yml" = "0.2.0"}  # b: a {job}\n',
+            'keep = {"b}.yml" = "0.2.0"}  # b: a {job}\n',
+        ),
+    ],
+)
+def test_set_stamp_drops_a_keep_entry_beside_a_comment(keep: str, after: str) -> None:
+    text = f'{STAMP_COMMENT}\n[tool.repotemplates]\nversion = "0.2.0"\n'
+    assert set_stamp(text + keep, "0.2.0", drop_keep=["a.yml"]) == text + after
+
+
+def test_set_stamp_keeps_an_entry_for_a_path_not_dropped() -> None:
+    text = '[tool.repotemplates]\nversion = "0.1.0"\nkeep = {"a.yml" = "0.1.0"}\n'
+    assert set_stamp(text, "0.1.0", drop_keep=["b.yml"]) == set_stamp(text, "0.1.0")
+
+
 def test_kept_pinned_file_with_pins_behind_is_left(
     make_repo: MakeRepo, template: Path, manifest: Manifest
 ) -> None:

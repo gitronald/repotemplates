@@ -1,11 +1,11 @@
 ---
 id: 23
 slug: cli-version-and-build-permissions
-status: active
+status: done
 branch: feature/023-cli-version-and-build-permissions
 created: 2026-12-08T03:17:38-08:00
-concluded:
-pr:
+concluded: 2026-12-13T15:36:55-08:00
+pr: https://github.com/gitronald/repotemplates/pull/94
 ---
 
 # Add a --version option to the scaffold CLI and read-only permissions to the publish build job
@@ -102,3 +102,33 @@ package was adopted at 0.21.1 and then released:
   - Base: `dev` at `99d4ff4`
   - Worktree: `.worktrees/023-cli-version-and-build-permissions`
   - PR: pending
+- **2026-12-13T12:21:35-08:00** — PR opened: https://github.com/gitronald/repotemplates/pull/94
+- **2026-12-13T12:21:35-08:00** — Work done, at c390528 (dev not moved since activation, so no merge of the base).
+  - The `--version` half (decisions 1 to 3) was already on `dev` (f00b2e6). A project scaffolded from this branch prints `<name> 0.1.0a0` for `--version` and `-V`, and its four tests pass
+  - Decision 5: `build` takes `permissions: contents: read` in the template's `publish.yml`, and in this repo's own copy, which lacked it too
+  - Decision 6: neither `upgrade` nor `stamp` dropped the entry, so the stamp write now does. A `keep` entry whose file reads `current` or `matches` is taken out, and named on the `stamp:` line. Only a one-line inline `keep` is edited (a comment after it stays while an entry is left); a `[tool.repotemplates.keep]` table or dotted keys are left for the reviewer, and install-template says so
+  - Decision 4: the install-template note, with the output format of decision 2
+  - `check-publishing` re-read: nothing stale. The trusted-publishers guide names the build job's grant
+  - Checks: ruff, ruff format, pyrefly, 327 pytest tests, `tests/init.test.sh`, and `tests/portability.test.sh` pass
+  - Not done: step 6, the patch release, which is the owner's
+- **2026-12-13T12:21:41-08:00** — Implemented: 5 commits ahead of `dev`.
+- **2026-12-13T15:42:32-08:00** — Full code review of the PR before the close. No correctness finding; three smaller points.
+  - Review follow-up, fixed: the `stamp` help said a stale `keep` entry is dropped without the limit the README and changelog state, that only a `keep` written as a one-line inline table is edited (`update stamp help to name the inline keep limit`, with a test on the help text); and a 112-character line in the README's `stamp` paragraph was rewrapped.
+  - Conscious no-op: `_plan_stamp_write` calls `set_stamp` twice, once plain and once with the drop, to choose its wording. Folding it into one pass would run the drop on text already converted back to CRLF, where it finds nothing, so a CRLF `pyproject.toml` would keep its stale entries. The two calls stay.
+  - The keep edit was also probed on prefix pairs, single-quoted and bare keys, comments holding the entry text, an emptied list, and multi-line and trailing-comma forms; nothing was found.
+  - Checks: ruff, ruff format, pyrefly, pytest 328 passed, and the portability and stubbed init tests.
+
+## Retrospective
+
+- Editing `keep` in place, as text, keeps the user's file as they wrote it.
+  The price is a narrow contract: one-line inline tables only. That limit has
+  to be stated wherever the behaviour is described, and the review found the
+  one place (the help text) where it was not.
+- The "simplification" the review proposed would have broken CRLF files, and
+  no test would have said so. The stamp path normalises line endings and
+  converts back, so the order of its steps is part of its correctness. A
+  CRLF case with a `keep` entry is the test this code is missing.
+- The branch needed a merge of the base before it could be reviewed on its
+  own diff, because another plan had moved the same job in the workflow
+  files. Small plans in one repo meet in the changelog and the workflows
+  more than in the code.

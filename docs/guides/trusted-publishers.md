@@ -11,7 +11,7 @@ When you push a tag matching `v*`, the publish workflow runs two jobs:
 
 The tag check compares the tag, without its leading `v`, with the version in the built source distribution's file name (`dist/<name>-<version>.tar.gz`). When they differ the build job fails with an error naming the tag and the files it built, the publish job never runs, and nothing reaches PyPI. PyPI accepts each version once, so an upload under the wrong tag could not be undone. Write the tag in the version's normalised form: `v1.0.0rc1` passes, and `v1.0.0-rc1` fails, because the build names the file `1.0.0rc1`.
 
-Separating build and publish ensures the build job has no access to the OIDC token. Authentication happens automatically through OIDC in the publish job — its `id-token: write` permission lets GitHub mint a short-lived token that PyPI verifies against your trusted publisher configuration.
+Separating build and publish ensures the build job has no access to the OIDC token: it declares `contents: read` and nothing else. Authentication happens automatically through OIDC in the publish job — its `id-token: write` permission lets GitHub mint a short-lived token that PyPI verifies against your trusted publisher configuration.
 
 ## Setup
 
