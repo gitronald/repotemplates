@@ -116,6 +116,9 @@ A sketch of the step, to be settled in implementation:
     - Plan 023's branch adds a `permissions` block to the same `build` job in both files, so whichever of the two merges second may need a merge of dev first
 - **2026-12-13T14:56:48-08:00** — PR opened: https://github.com/gitronald/repotemplates/pull/96
 - **2026-12-13T14:56:50-08:00** — Implemented: 2 commits ahead of `dev`.
+- **2026-12-13T15:42:30-08:00** — Full code review of the PR before the close. One point was raised and none needed a change.
+  - Review follow-up, conscious no-op: the check passes when `dist/` holds a file ending in `-<version>.tar.gz`, so a project whose name ends in something that reads as a version prefix could in theory match a wrong tag. A built sdist is named `<name>-<version>.tar.gz` with the name normalised to underscores, so a hyphen before the version can only be the separator. No change.
+  - Checks on this tip: ruff, ruff format, pyrefly, pytest 342 passed, and the portability and stubbed init tests. The step has not run on a GitHub runner.
 
 ## Handoff
 
