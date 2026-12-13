@@ -252,13 +252,13 @@ repotemplates stamp path/to/repo
 ```
 
 It sets `version` in `[tool.repotemplates]` to this release, keeps `omit` and
-`keep` (dropping a `keep` entry whose file is now the template's copy,
-when `keep` is a one-line inline table), writes the template's comment line in place of an earlier one (or above
-a table written by hand), and renames a `[tool.proj-template]` table. It
-accepts `local` rows awaiting post-merge writes. It otherwise refuses (exit 2)
-while `check` still reports anything but the stamp behind, unless `--force`.
-Like `upgrade`, it also refuses a repo stamped newer than the tool and a
-prerelease of the tool.
+`keep` (dropping a `keep` entry whose file is now the template's copy, when
+`keep` is a one-line inline table), writes the template's comment line in
+place of an earlier one (or above a table written by hand), and renames a
+`[tool.proj-template]` table. It accepts `local` rows awaiting post-merge
+writes. It otherwise refuses (exit 2) while `check` still reports anything but
+the stamp behind, unless `--force`. Like `upgrade`, it also refuses a repo
+stamped newer than the tool and a prerelease of the tool.
 
 ## Symlinks into synced folders
 
