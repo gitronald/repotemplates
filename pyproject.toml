@@ -39,7 +39,9 @@ packages = ["src/repotemplates"]
 # release with no clone. force-include bypasses VCS ignore rules, which matters:
 # template/.gitignore ignores .claude/, and that payload must ship. The two
 # scaffold scripts ship beside it: `init` runs init.sh, and the Renovate skill
-# names renovatabot-enroll.sh through `repotemplates path scripts`.
+# names renovatabot-enroll.sh through `repotemplates path scripts`. A stray
+# untracked file under template/ (a uv.lock, a .venv) ships too, so build
+# releases from a clean tree; CI diffs the wheel against `git ls-files template`.
 [tool.hatch.build.targets.wheel.force-include]
 "template" = "repotemplates/template"
 "scripts/init.sh" = "repotemplates/scripts/init.sh"
