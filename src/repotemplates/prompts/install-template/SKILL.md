@@ -197,6 +197,10 @@ Notes:
   template's copy; then it reads `kept-behind`, and that upgrade reviews the
   template's change and moves the entry to its own release. Write the entry
   as an inline table as shown, not as a `[tool.repotemplates.keep]` table.
+  When a release takes the repo's change into the template (or the repo takes
+  the template's copy), the file reads `current` or `matches` with no question
+  to ask, and the stamp write drops its `keep` entry. An entry written in
+  another form is not edited: remove it by hand in that case.
 - **The `[tool.repotemplates]` stamp is exempt from the question above, and is
   written last.** It records which template release the repo carries, so it is
   never a merge and never a customization to preserve: overwrite whatever
@@ -204,7 +208,9 @@ Notes:
   predates it. The mechanical pass ran with `--no-stamp`, so it still holds the
   release the repo started from. Write it only *after* the rest of the matrix
   has been applied and any batched questions answered, with `{cli} stamp
-  <worktree>` (`--dry-run` first). It keeps `omit` and `keep`, writes the
+  <worktree>` (`--dry-run` first). It keeps `omit` and `keep` (but for a
+  `keep` entry whose file is now the template's copy, which it drops and
+  names on its `stamp:` line), writes the
   template's comment line in place of an old one (or above a table written by
   hand to hold `omit` or `keep` before the first stamp), renames a
   `[tool.proj-template]` table, and accepts `local` rows awaiting post-merge
@@ -240,6 +246,21 @@ Notes:
   `{cli} upgrade` without `--no-stamp` does this swap itself by deleting
   everything from the earlier comment's first line down to the header, so after
   one, read the `pyproject.toml` diff and put back any repo comment it dropped.
+- **A package's command answers `--version`; ask for it, do not write it.**
+  `MODULE__NAME/` is the repo's own code, so the row above stays "never". For a
+  **package** with a `[project.scripts]` entry, run each command it declares
+  with `--version` (`uv run <command> --version`). It should exit 0 and print
+  one line, `<name> <version>`, the version as PEP 440 writes it with no `v`
+  prefix, so a release check can match the installed tool against the release
+  exactly. When it fails, add the option in the repo's own CLI, with a test,
+  as a commit of its own, and name it in the PR body. For a Typer app the
+  reference is the root callback in the template's `MODULE__NAME/cli.py`: eager,
+  and read from the installed package's metadata (`importlib.metadata.version`),
+  not a `__version__` constant, so `pyproject.toml` stays the one source. A
+  command that already prints its version in another format is the repo's own:
+  say so in the PR and leave it. A repo whose CLI is not Typer, or that has no
+  console script, is left alone, and the PR says so. `check` does not track
+  this: it is behaviour, not a template-owned file.
 - **Claude settings are never a silent copy.** The template's
   `.claude/settings.json` carries only the `Stop` hook; the permission baseline
   lives in each user's global `~/.claude/settings.json`, not in the template.

@@ -17,6 +17,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The template's publish workflow gives its `build` job `permissions:
+  contents: read`, where it ran with the repository's default token scope.
+  `repotemplates upgrade` replaces an unchanged copy. A repo that had added the
+  block itself, and recorded the file in `keep`, reads `current`.
+- `repotemplates upgrade` and `repotemplates stamp` drop a `keep` entry whose
+  file has come to equal a release's copy, and name it on the `stamp:` line.
+  Only a `keep` written as a one-line inline table is edited.
+- `install-template` asks a package with a console script for `--version`
+  (one line, `<name> <version>`), and has the repo add it to its own CLI when
+  the command lacks it.
 - The template's `CLAUDE.md` is titled with the project's name, and drops the
   "This file provides guidance" line and the **Before finishing a task**
   section, whose checks the `Stop` hook runs at every stop. `install-template`
