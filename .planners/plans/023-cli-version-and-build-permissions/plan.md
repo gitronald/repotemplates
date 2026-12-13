@@ -112,3 +112,8 @@ package was adopted at 0.21.1 and then released:
   - Checks: ruff, ruff format, pyrefly, 327 pytest tests, `tests/init.test.sh`, and `tests/portability.test.sh` pass
   - Not done: step 6, the patch release, which is the owner's
 - **2026-12-13T12:21:41-08:00** — Implemented: 5 commits ahead of `dev`.
+- **2026-12-13T15:42:32-08:00** — Full code review of the PR before the close. No correctness finding; three smaller points.
+  - Review follow-up, fixed: the `stamp` help said a stale `keep` entry is dropped without the limit the README and changelog state, that only a `keep` written as a one-line inline table is edited (`update stamp help to name the inline keep limit`, with a test on the help text); and a 112-character line in the README's `stamp` paragraph was rewrapped.
+  - Conscious no-op: `_plan_stamp_write` calls `set_stamp` twice, once plain and once with the drop, to choose its wording. Folding it into one pass would run the drop on text already converted back to CRLF, where it finds nothing, so a CRLF `pyproject.toml` would keep its stale entries. The two calls stay.
+  - The keep edit was also probed on prefix pairs, single-quoted and bare keys, comments holding the entry text, an emptied list, and multi-line and trailing-comma forms; nothing was found.
+  - Checks: ruff, ruff format, pyrefly, pytest 328 passed, and the portability and stubbed init tests.
