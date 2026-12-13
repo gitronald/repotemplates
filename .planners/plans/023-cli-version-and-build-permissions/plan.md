@@ -103,3 +103,11 @@ package was adopted at 0.21.1 and then released:
   - Worktree: `.worktrees/023-cli-version-and-build-permissions`
   - PR: pending
 - **2026-12-13T12:21:35-08:00** — PR opened: https://github.com/gitronald/repotemplates/pull/94
+- **2026-12-13T12:21:35-08:00** — Work done, at c390528 (dev not moved since activation, so no merge of the base).
+  - The `--version` half (decisions 1 to 3) was already on `dev` (f00b2e6). A project scaffolded from this branch prints `<name> 0.1.0a0` for `--version` and `-V`, and its four tests pass
+  - Decision 5: `build` takes `permissions: contents: read` in the template's `publish.yml`, and in this repo's own copy, which lacked it too
+  - Decision 6: neither `upgrade` nor `stamp` dropped the entry, so the stamp write now does. A `keep` entry whose file reads `current` or `matches` is taken out, and named on the `stamp:` line. Only a one-line inline `keep` is edited (a comment after it stays while an entry is left); a `[tool.repotemplates.keep]` table or dotted keys are left for the reviewer, and install-template says so
+  - Decision 4: the install-template note, with the output format of decision 2
+  - `check-publishing` re-read: nothing stale. The trusted-publishers guide names the build job's grant
+  - Checks: ruff, ruff format, pyrefly, 327 pytest tests, `tests/init.test.sh`, and `tests/portability.test.sh` pass
+  - Not done: step 6, the patch release, which is the owner's
