@@ -1,10 +1,10 @@
 ---
 id: 18
 slug: publish-tag-version-check
-status: implemented
+status: done
 branch: feature/018-publish-tag-version-check
 created: 2026-12-07T11:15:39-08:00
-concluded:
+concluded: 2026-12-13T14:56:39-08:00
 pr: https://github.com/gitronald/repotemplates/pull/96
 ---
 
@@ -122,14 +122,28 @@ A sketch of the step, to be settled in implementation:
 
 ## Handoff
 
-Draft, not started. No code has been written and no branch exists.
+**State (2026-12-13):** implemented, reviewed, and closed through its PR.
+Not released.
 
-Open questions:
+**Question, answered by the owner on 2026-12-13:** the tag is compared with
+the built file, not with the declared version.
 
-1. Compare with the built file (decision 2) or with the declared version
-   (`uv version --short`, one line, exact string compare)? The second is
-   simpler to read and fails with a clearer message, but it does not work for
-   a project with a dynamic version and it checks the declaration, not the
-   upload.
+**Not verified:** the step has not run on a GitHub runner; the tests run its
+script with `bash -e` against a scratch `dist/`. A tag in a non-normalised
+form (`v1.0.0-rc1` for a build named `1.0.0rc1`) fails the check, which is
+the intended reading of "the tag names the built version", and is covered
+by a test, not by a real release.
 
-Not verified: how the check behaves for a tag in a non-normalised form.
+## Retrospective
+
+- Comparing the tag with the file in `dist/` checks the thing that is
+  uploaded. Comparing with the declared version would have read better but
+  checks a declaration, and does not work for a dynamic version.
+- The step is shell inside YAML, which nothing tests by default. Reading the
+  script out of both workflow files and running it against a scratch `dist/`
+  made it testable, and holds the template's copy and the repo's own copy to
+  the same text.
+- The error names the tag and lists what `dist/` holds, so the person reading
+  a failed release does not need to open the log of the build step.
+- Its first real run will be the next release. Until then "works on a
+  runner" is an inference from the tests.
