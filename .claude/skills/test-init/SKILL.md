@@ -15,7 +15,15 @@ automated suite, which CI also runs on Linux and macOS:
 
 It covers placeholders (bare spellings included), renames, `CLAUDE_PROJECT_DIR`,
 executable bits surviving substitution, the version stamp, license handling,
-and deps selection, but stubs `uv` and GitHub — so it does not prove the
+and deps selection. It runs the real `init.sh`, so it needs `rsync` on `PATH`.
+CI also runs `shellcheck` over every shell script; run it after changing
+`scripts/` or `template/`:
+
+```bash
+git ls-files -co --exclude-standard -- '*.sh' | xargs uv run shellcheck
+```
+
+The suite stubs `uv` and GitHub, so it does not prove the
 scaffold *builds*. The two modes below do:
 
 - **local** — scaffold from this checkout with `--source`, then build and test the

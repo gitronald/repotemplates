@@ -2,31 +2,11 @@
 
 ## Template .claude payload
 
-`template/.gitignore` ignores `.claude/` so that generated repos receive the
-files on disk but never track them. In this repo the payload files under
-`template/.claude/` are tracked anyway — an ignore rule does not untrack what
-is already in the index — but it does gate `git add`, which rejects any
-pathspec under the ignored directory whether the file is tracked or not. That
-makes every write to the payload awkward:
-
-- **Editing** an existing `template/.claude/` file: plain `git add` refuses
-  here too, so stage it with `git add -u template/.claude/<file>` — `-u`
-  considers only already-tracked files, so the ignore rule does not apply.
-  (`git update-index template/.claude/<file>` also works.)
-- **Adding** a new file under `template/.claude/`: plain `git add` refuses
-  (path is ignored). Enter it into the index once with:
-
-  ```bash
-  git update-index --add template/.claude/<file>
-  ```
-
-  then commit normally; from then on it behaves like any tracked file. Do
-  not use `git add -f`, and do not add a `!.claude/...` negation to
-  `template/.gitignore` — a negation would make generated repos track the
-  file too.
-- `git status` never shows untracked files under `template/.claude/`, so a
-  created-but-never-indexed file is silently invisible — verify new payload
-  files with `git ls-files template/.claude` after adding.
+`template/.gitignore` ignores `.claude/`, so plain `git add` refuses files under
+`template/.claude/`. Never use `git add -f`, and never add a `!.claude/...`
+negation to `template/.gitignore`. Stage edits with `git add -u` and new files
+with `git update-index --add`, then verify with `git ls-files template/.claude`
+(`.claude/rules/template-payload.md` has the detail).
 
 ## Git hooks in this repo
 
@@ -74,48 +54,24 @@ uv run pyrefly check
 uv run pytest
 ```
 
-The wheel takes `template/` through hatchling's `force-include`, which bypasses
-VCS ignores (it must: `template/.gitignore` ignores `.claude/`). It also ships
-any stray untracked file under `template/`, such as a `template/uv.lock` or
-`template/.venv`, so build releases from a clean tree; CI does, and checks that
-the wheel's template is exactly the tracked files.
+Build releases from a clean tree: the wheel's `force-include` ships any untracked
+file under `template/` too (see the comment in `pyproject.toml`; CI diffs the
+wheel against `git ls-files template`).
 
 ### Release manifest
 
-`src/repotemplates/data/manifest.json` records the digest of every
-template-owned file at every release tag, so `check` can name the release a
-consumer's copy matches. It lists the tags older than `VERSION`: an install
-fingerprints the template it ships at run time, so a release never needs an
-entry for itself, and `main`'s CI passes once the release is tagged.
-
-After each release, once stanza has pushed the tag, regenerate it on `dev` and
-commit:
-
-```bash
-git fetch --tags
-uv run python scripts/build_manifest.py
-```
-
-`tests/test_manifest.py` fails while the manifest lacks a tag older than
-`VERSION`, so after stanza's post-release bump a skipped
-regeneration turns `dev`'s CI red until it is done, and stanza will not bump a
-red `dev`.
+After each release, once stanza has pushed the tag, regenerate
+`src/repotemplates/data/manifest.json` on `dev` and commit it: `git fetch --tags`,
+then `uv run python scripts/build_manifest.py` (its docstring says what the
+manifest holds). `tests/test_manifest.py` turns `dev`'s CI red until you do, and
+stanza will not bump a red `dev`.
 
 The root `.python-version` keeps the lock stable across machines whose default
 Python differs. Change the pin and `uv.lock` together.
 
-The scaffolding scripts have a shell suite, which CI runs on Linux and
-macOS alongside `shellcheck`. Run it after changing `scripts/` or `template/`:
-
-```bash
-/bin/bash tests/portability.test.sh
-/bin/bash tests/init.test.sh
-git ls-files -co --exclude-standard -- '*.sh' | xargs uv run shellcheck
-```
-
-The behavioral test scaffolds from this checkout's HEAD, so commit first — it
-refuses to run over uncommitted changes to `scripts/`, `template/`, or `VERSION`.
-It runs the real `init.sh`, so it needs `rsync` on `PATH`.
+After changing `scripts/` or `template/`, run the `test-init` skill's checks and
+`git ls-files -co --exclude-standard -- '*.sh' | xargs uv run shellcheck`; commit
+first, the init test refuses uncommitted changes.
 
 `template/` **is** a real, resolvable uv project of its own, and uv discovers a
 project by walking up from the working directory to the nearest
