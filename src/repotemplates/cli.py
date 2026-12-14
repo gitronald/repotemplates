@@ -62,9 +62,10 @@ def _root(
         bool,
         typer.Option(
             "--version",
+            "-V",
             callback=_version_callback,
             is_eager=True,
-            help="Print the installed release and exit.",
+            help="Show the installed repotemplates version and exit.",
         ),
     ] = False,
 ) -> None:
@@ -248,9 +249,11 @@ def stamp(
 
     Sets ``version`` in ``[tool.repotemplates]`` to this release, keeping
     ``omit`` and ``keep`` and writing the template's comment line, and renames
-    a ``[tool.proj-template]`` table. Refuses while check still reports anything
-    but the stamp behind (pass --force to stamp anyway). Exits 0 when stamped or
-    already stamped, 2 on a usage error or a refusal.
+    a ``[tool.proj-template]`` table. A ``keep`` entry whose file is now the
+    template's copy is dropped, when ``keep`` is a one-line inline table.
+    Refuses while check still reports anything but the stamp behind (pass
+    --force to stamp anyway). Exits 0 when stamped or already stamped, 2 on a
+    usage error or a refusal.
     """
     _require_dir(repo)
     installed = paths.version()

@@ -7,6 +7,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-13
+
+### Added
+
+- `repotemplates -V` is the short form of `--version`.
+- The template's CLI answers `--version` and `-V` with one plain line,
+  `<name> <version>`, read from the installed package's metadata (`0+unknown`
+  without it). The flag is eager, so it answers before any other option or
+  argument is read. The template's tests cover both forms.
+
+### Changed
+
+- The template's test workflow sets `TERM: dumb` for its job, and the sample
+  test asserts on `--help` text. typer styles help and usage errors whenever
+  `GITHUB_ACTIONS` is set, inside `CliRunner` too, so a test that read an
+  option name from help passed locally and failed in CI. `repotemplates
+  upgrade` carries the line to an existing repo. Upgrade notes:
+  - A repo that lists `.github/workflows/test.yml` in its stamp table's `keep`
+    does not take the line. Its file reads `kept-behind` after this release;
+    add the line by hand when the change is reviewed.
+  - A repo whose tests strip ANSI codes keeps working. The helpers are no
+    longer needed in CI and may be removed at leisure.
+  - A repo whose tests set `_TYPER_FORCE_DISABLE_TERMINAL` themselves may drop
+    it once its workflow has the line. Keeping it is harmless, and it also
+    covers a local run made with `GITHUB_ACTIONS=true`.
+  - Reproduce a CI-only failure locally with `GITHUB_ACTIONS=true uv run pytest`.
+- The template's publish workflow gives its `build` job `permissions:
+  contents: read`, where it ran with the repository's default token scope.
+  `repotemplates upgrade` replaces an unchanged copy. A repo that had added the
+  block itself, and recorded the file in `keep`, reads `current`.
+- `repotemplates upgrade` and `repotemplates stamp` drop a `keep` entry whose
+  file has come to equal a release's copy, and name it on the `stamp:` line.
+  Only a `keep` written as a one-line inline table is edited.
+- `install-template` asks a package with a console script for `--version`
+  (one line, `<name> <version>`), and has the repo add it to its own CLI when
+  the command lacks it.
+- The publish workflow, the template's and this repo's own, checks that the
+  pushed tag names the version it built before anything is uploaded. The build
+  job fails when no `dist/*-<version>.tar.gz` matches the tag without its
+  leading `v`, so a tag on the wrong commit no longer uses up a version on
+  PyPI. A tag must be in the version's normalised form (`v1.0.0rc1`, not
+  `v1.0.0-rc1`). Scaffolded repos receive the step at their next upgrade.
+- The template's `CLAUDE.md` is titled with the project's name, and drops the
+  "This file provides guidance" line and the **Before finishing a task**
+  section, whose checks the `Stop` hook runs at every stop. `install-template`
+  removes an unchanged copy of that section from a repo where the hook is wired.
+- The template's `CLAUDE.md` no longer ends with a **Release Automation**
+  section. It showed `stanza release` without `-y` and listed the one-time
+  `stanza init`; stanza's own rule (`stanza rules install`) is the reference
+  for releases. An existing repo can delete the section from its copy.
+- The template's CLI has a root callback, so its sample command is run as
+  `<name> hello`. A repo scaffolded earlier keeps its own CLI module.
+
 ## [0.21.1] - 2026-12-07
 
 ### Changed

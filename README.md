@@ -168,7 +168,9 @@ For each repo it reports:
   template's copy is unchanged since that release, and counts as current. Once
   a later release changes the template's copy (pins aside), it reads
   `kept-behind` and is drift again until someone reviews the change and moves
-  the release forward. Pins in a kept file are still compared.
+  the release forward. Pins in a kept file are still compared. An entry whose
+  file has come to equal a release's copy no longer records a difference, and
+  the next stamp write drops it.
 
   ```toml
   [tool.repotemplates]
@@ -250,12 +252,13 @@ repotemplates stamp path/to/repo
 ```
 
 It sets `version` in `[tool.repotemplates]` to this release, keeps `omit` and
-`keep`, writes the template's comment line in place of an earlier one (or above
-a table written by hand), and renames a `[tool.proj-template]` table. It
-accepts `local` rows awaiting post-merge writes. It otherwise refuses (exit 2)
-while `check` still reports anything but the stamp behind, unless `--force`.
-Like `upgrade`, it also refuses a repo stamped newer than the tool and a
-prerelease of the tool.
+`keep` (dropping a `keep` entry whose file is now the template's copy, when
+`keep` is a one-line inline table), writes the template's comment line in
+place of an earlier one (or above a table written by hand), and renames a
+`[tool.proj-template]` table. It accepts `local` rows awaiting post-merge
+writes. It otherwise refuses (exit 2) while `check` still reports anything but
+the stamp behind, unless `--force`. Like `upgrade`, it also refuses a repo
+stamped newer than the tool and a prerelease of the tool.
 
 ## Symlinks into synced folders
 
@@ -487,7 +490,7 @@ tests/
 ├── dependabot.yml             # or the Renovate pair, per --deps
 ├── renovate.json
 ├── workflows/
-│   ├── test.yml
+│   ├── test.yml               # sets TERM=dumb, see below
 │   ├── publish.yml            # off until PUBLISH_ENABLED is true
 │   └── renovate.yml
 CHANGELOG.md
@@ -498,3 +501,16 @@ pyproject.toml
 .pre-commit-config.yaml
 .python-version
 ```
+
+The test workflow sets `TERM: dumb` for its job. typer styles `--help` and
+usage errors whenever `GITHUB_ACTIONS` is set, inside `typer.testing.CliRunner`
+too, and the style codes split option names, so an assertion such as
+`"--name" in result.output` passes locally and fails in CI. A dumb terminal
+gets plain text. To see a CI-only failure of this kind locally:
+
+```bash
+GITHUB_ACTIONS=true uv run pytest
+```
+
+The sample test reads `--help`, so a workflow that lost the line fails on its
+first push.

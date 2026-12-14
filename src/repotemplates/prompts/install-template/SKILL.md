@@ -146,7 +146,7 @@ overwrite" below.
 | `.gitignore` | merge entries | merge entries |
 | `.claude/settings.json`, `.claude/hooks/lint-typecheck.sh` | copy when absent; when `settings.json` exists, merge the `Stop` hook in and **ask** about anything else that differs — never copy over it (see note); apply in the main checkout when `.claude/` is gitignored (see preflight) | same |
 | `.claude/settings.local.json` (not shipped) | never — leave a target's copy alone (see note) | same |
-| `.claude/CLAUDE.md` | relocate if misplaced; never overwrite its content, except the `## Development` tooling bullets and the "Before finishing a task" check list (see note) | same |
+| `.claude/CLAUDE.md` | relocate if misplaced; never overwrite its content, except the `## Development` tooling bullets and the template's old "Before finishing a task" section (see note) | same |
 | `.github/workflows/test.yml` | sync (full Python matrix, `UV_PYTHON` env pin **and** `--python` on `uv sync` — see note, SHA-pinned actions) | adapt: single Python from `.python-version`; drop pytest step if no tests; SHA-pinned actions |
 | `.github/workflows/publish.yml` | sync | skip, and list it in the stamp's `omit` |
 | `.github/dependabot.yml` (or renovate pair) | ensure one automation exists; reconcile each ecosystem (groups, cooldown, `target-branch` — see note); set repo alert toggles (see note) | same |
@@ -197,6 +197,10 @@ Notes:
   template's copy; then it reads `kept-behind`, and that upgrade reviews the
   template's change and moves the entry to its own release. Write the entry
   as an inline table as shown, not as a `[tool.repotemplates.keep]` table.
+  When a release takes the repo's change into the template (or the repo takes
+  the template's copy), the file reads `current` or `matches` with no question
+  to ask, and the stamp write drops its `keep` entry. An entry written in
+  another form is not edited: remove it by hand in that case.
 - **The `[tool.repotemplates]` stamp is exempt from the question above, and is
   written last.** It records which template release the repo carries, so it is
   never a merge and never a customization to preserve: overwrite whatever
@@ -204,7 +208,9 @@ Notes:
   predates it. The mechanical pass ran with `--no-stamp`, so it still holds the
   release the repo started from. Write it only *after* the rest of the matrix
   has been applied and any batched questions answered, with `{cli} stamp
-  <worktree>` (`--dry-run` first). It keeps `omit` and `keep`, writes the
+  <worktree>` (`--dry-run` first). It keeps `omit` and `keep` (but for a
+  `keep` entry whose file is now the template's copy, which it drops and
+  names on its `stamp:` line), writes the
   template's comment line in place of an old one (or above a table written by
   hand to hold `omit` or `keep` before the first stamp), renames a
   `[tool.proj-template]` table, and accepts `local` rows awaiting post-merge
@@ -240,6 +246,21 @@ Notes:
   `{cli} upgrade` without `--no-stamp` does this swap itself by deleting
   everything from the earlier comment's first line down to the header, so after
   one, read the `pyproject.toml` diff and put back any repo comment it dropped.
+- **A package's command answers `--version`; ask for it, do not write it.**
+  `MODULE__NAME/` is the repo's own code, so the row above stays "never". For a
+  **package** with a `[project.scripts]` entry, run each command it declares
+  with `--version` (`uv run <command> --version`). It should exit 0 and print
+  one line, `<name> <version>`, the version as PEP 440 writes it with no `v`
+  prefix, so a release check can match the installed tool against the release
+  exactly. When it fails, add the option in the repo's own CLI, with a test,
+  as a commit of its own, and name it in the PR body. For a Typer app the
+  reference is the root callback in the template's `MODULE__NAME/cli.py`: eager,
+  and read from the installed package's metadata (`importlib.metadata.version`),
+  not a `__version__` constant, so `pyproject.toml` stays the one source. A
+  command that already prints its version in another format is the repo's own:
+  say so in the PR and leave it. A repo whose CLI is not Typer, or that has no
+  console script, is left alone, and the PR says so. `check` does not track
+  this: it is behaviour, not a template-owned file.
 - **Claude settings are never a silent copy.** The template's
   `.claude/settings.json` carries only the `Stop` hook; the permission baseline
   lives in each user's global `~/.claude/settings.json`, not in the template.
@@ -273,12 +294,12 @@ Notes:
   by their leading label, keep any repo-specific bullets and text outside that
   section untouched, and skip a bullet the repo has clearly customized (a
   different command, extra flags).
-  The second is the "Before finishing a task" check list, at whatever heading
-  level and wherever the repo keeps it: it names the checks the `Stop` hook
-  runs, so when the upgrade brings a new hook, bring the list and its count
-  ("both checks", "all three checks") to the template's. A repo with an older
-  hook may list `ruff check` and `pyrefly check` only, while the current hook
-  also runs `ruff format --check`. Keep any checks the repo added.
+  The second is the "Before finishing a task" section, at whatever heading
+  level and wherever the repo keeps it. The template no longer ships it: the
+  `Stop` hook runs the checks at every stop, so the section repeats what is
+  enforced. Once the hook is wired, remove a copy that holds only the
+  template's text (two or three check commands and the sentence naming the
+  hook). Leave a section the repo has added its own checks or text to.
 - **Tracking `.claude/` is a per-repo decision.** The template default ignores
   `.claude/` in the target's `.gitignore`, so the payload lands on disk but is
   never committed. A repo may instead choose to track part of it (commonly

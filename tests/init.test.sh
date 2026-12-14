@@ -271,6 +271,7 @@ check "no placeholder survives in paths" no_placeholder_paths "$P"
 check "module dir renamed to template_test/" test -f "$P/template_test/cli.py"
 check "test file renamed to test_template_test.py" test -f "$P/tests/test_template_test.py"
 check ".claude/CLAUDE.md names the renamed package" grep -qxF 'template_test/' "$P/.claude/CLAUDE.md"
+check ".claude/CLAUDE.md is titled with the project name" grep -qxF '# template-test' "$P/.claude/CLAUDE.md"
 check "project name keeps its dash" grep -qxF 'name = "template-test"' "$P/pyproject.toml"
 check "entry point maps dashed name to underscored module" \
     grep -qxF 'template-test = "template_test.cli:app"' "$P/pyproject.toml"

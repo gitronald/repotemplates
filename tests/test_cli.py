@@ -25,6 +25,12 @@ def real_repo(tmp_path: Path) -> Path:
 def test_version() -> None:
     assert run_cli("version") == (0, f"{paths.version()}\n")
     assert run_cli("--version") == (0, f"repotemplates {paths.version()}\n")
+    assert run_cli("-V") == (0, f"repotemplates {paths.version()}\n")
+    # Eager: answers before the rest of the line is read.
+    assert run_cli("--version", "no-such-command") == (
+        0,
+        f"repotemplates {paths.version()}\n",
+    )
 
 
 @pytest.mark.parametrize(
@@ -172,3 +178,9 @@ def test_stray_files_lists_untracked_checkout_files() -> None:
     finally:
         probe.unlink()
     assert "template/stray-probe.txt" not in paths.stray_files(template)
+
+
+def test_stamp_help_limits_keep_drop_to_inline_table() -> None:
+    code, out = run_cli("stamp", "--help")
+    assert code == 0
+    assert "one-line inline table" in " ".join(out.split())
