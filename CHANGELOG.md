@@ -31,6 +31,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
     it once its workflow has the line. Keeping it is harmless, and it also
     covers a local run made with `GITHUB_ACTIONS=true`.
   - Reproduce a CI-only failure locally with `GITHUB_ACTIONS=true uv run pytest`.
+- The template's publish workflow gives its `build` job `permissions:
+  contents: read`, where it ran with the repository's default token scope.
+  `repotemplates upgrade` replaces an unchanged copy. A repo that had added the
+  block itself, and recorded the file in `keep`, reads `current`.
+- `repotemplates upgrade` and `repotemplates stamp` drop a `keep` entry whose
+  file has come to equal a release's copy, and name it on the `stamp:` line.
+  Only a `keep` written as a one-line inline table is edited.
+- `install-template` asks a package with a console script for `--version`
+  (one line, `<name> <version>`), and has the repo add it to its own CLI when
+  the command lacks it.
+- The publish workflow, the template's and this repo's own, checks that the
+  pushed tag names the version it built before anything is uploaded. The build
+  job fails when no `dist/*-<version>.tar.gz` matches the tag without its
+  leading `v`, so a tag on the wrong commit no longer uses up a version on
+  PyPI. A tag must be in the version's normalised form (`v1.0.0rc1`, not
+  `v1.0.0-rc1`). Scaffolded repos receive the step at their next upgrade.
 - The template's `CLAUDE.md` is titled with the project's name, and drops the
   "This file provides guidance" line and the **Before finishing a task**
   section, whose checks the `Stop` hook runs at every stop. `install-template`

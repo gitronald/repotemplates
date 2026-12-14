@@ -24,7 +24,10 @@ checkout because it ignores it. A file ``keep`` records is otherwise left as
 it is and counts as current.
 
 The stamp moves to this release last, and only when every file then reads
-current or omitted, so a stamp never overstates what the repo carries.
+current or omitted, so a stamp never overstates what the repo carries. The
+same write drops a ``keep`` entry whose file has come to equal a release's
+copy (the template took the repo's change, or the repo took the template's),
+since the entry no longer records a difference.
 """
 
 from __future__ import annotations
@@ -34,6 +37,7 @@ import re
 import shutil
 import subprocess
 import tomllib
+from collections.abc import Collection
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -249,7 +253,9 @@ def _plan_stamp_write(
     The reason the stamp cannot be set, or None."""
     try:
         text = (Path(report.path) / "pyproject.toml").read_text()
-        stamped = set_stamp(text, installed)
+        plain = set_stamp(text, installed)
+        stamped = set_stamp(text, installed, drop_keep=_stale_keep(report))
+        dropped = sorted(set(report.stamp.keep) - set(_kept(stamped)))
     except (OSError, UnicodeDecodeError, ValueError) as exc:
         # tomllib's TOMLDecodeError is a ValueError
         return f"cannot set the stamp: {exc}"
@@ -262,9 +268,34 @@ def _plan_stamp_write(
         plan.stamp_reason = f"{report.stamp.version or 'none'} -> {installed}"
     elif report.stamp.table != "tool.repotemplates":
         plan.stamp_reason = f"already {installed}; table renamed"
-    else:
+    elif plain != text:
         plan.stamp_reason = f"already {installed}; stamp comment refreshed"
+    else:
+        plan.stamp_reason = f"already {installed}"
+    if dropped:
+        plan.stamp_reason += (
+            f"; keep dropped for {', '.join(dropped)}, now the template's copy"
+        )
     return None
+
+
+def _stale_keep(report: RepoReport) -> list[str]:
+    """The stamp's ``keep`` entries that no longer record a difference: every
+    file the entry names equals a release's copy (``current``, or ``matches``,
+    which ``check`` reads before it reads ``keep``). An entry for a path
+    ``check`` does not report is left alone."""
+    stale: list[str] = []
+    for entry in report.stamp.keep:
+        rows = [f for f in report.files if entry in (f.path, file_path(f.path))]
+        if rows and all(f.status in ("current", "matches") for f in rows):
+            stale.append(entry)
+    return stale
+
+
+def _kept(text: str) -> dict[str, object]:
+    """The ``keep`` table of the stamp in ``text``."""
+    keep = _stamps(text).get("repotemplates", {}).get("keep", {})
+    return keep if isinstance(keep, dict) else {}
 
 
 def _plan_ruff(
@@ -456,22 +487,73 @@ def _stamps(text: str) -> dict[str, dict[str, object]]:
     return found
 
 
-def _value(line: str) -> object:
-    """The value a ``version = ...`` line sets, or None when it does not parse."""
+def _value(line: str, key: str = "version") -> object:
+    """The value a ``<key> = ...`` line sets, or None when it does not parse."""
     try:
-        return tomllib.loads(line).get("version")
+        return tomllib.loads(line).get(key)
     except tomllib.TOMLDecodeError:
         return None
 
 
-def set_stamp(text: str, release: str) -> str:
+_KEEP_KEY = re.compile(r"""^\s*(keep|"keep"|'keep')\s*=""")
+
+
+def _drop_keep(text: str, paths: Collection[str]) -> str:
+    """``text`` without the ``paths`` entries of the stamp table's ``keep``,
+    and without the ``keep`` line once it is empty.
+
+    Edits only a ``keep`` written as a one-line inline table, the form
+    ``install-template`` asks for. Any other form is left as it is, for the
+    reviewer. A comment after the table stays while an entry is left, and
+    goes with the line.
+    """
+    lines = text.split("\n")
+    inside = _in_strings(lines)
+    tables = _tables(lines, inside)
+    at = next((i for i, key in tables if key == _NEW), None)
+    if at is None:
+        return text
+    end = next((i for i, _ in tables if i > at), len(lines))
+    for i in range(at + 1, end):
+        if i in inside or not _KEEP_KEY.match(lines[i]):
+            continue
+        keep = _value(lines[i], "keep")
+        close = _table_end(lines[i], keep)
+        if not isinstance(keep, dict) or close is None:
+            return text
+        left = {k: v for k, v in keep.items() if k not in paths}
+        if len(left) == len(keep):
+            return text
+        if left:
+            pairs = ", ".join(
+                f"{json.dumps(k)} = {json.dumps(v)}" for k, v in left.items()
+            )
+            lines[i] = f"keep = {{{pairs}}}{lines[i][close:]}"
+        else:
+            del lines[i]
+        return "\n".join(lines)
+    return text
+
+
+def _table_end(line: str, keep: object) -> int | None:
+    """Where the inline table a ``keep = {...}`` line sets ends, so what follows
+    it (a comment) can stay. None when the line does not hold the whole table."""
+    for close in range(1, len(line) + 1):
+        if line[close - 1] == "}" and _value(line[:close], "keep") == keep:
+            return close
+    return None
+
+
+def set_stamp(text: str, release: str, drop_keep: Collection[str] = ()) -> str:
     """``pyproject.toml`` with ``[tool.repotemplates] version`` set to ``release``.
 
     Renames an old ``[tool.proj-template]`` table, or drops it when the repo has
     both, and adds the table after ``[project.scripts]`` (or at the end) when the
-    repo has neither. Keeps CRLF line endings. Raises ValueError for a file it
-    cannot stamp safely (see ``_stamps``), and for a stamp written as an inline
-    table or dotted keys, which it leaves alone only when it holds ``release``.
+    repo has neither. Takes the ``drop_keep`` paths out of the table's ``keep``
+    (see ``_drop_keep``). Keeps CRLF line endings. Raises ValueError for a file
+    it cannot stamp safely (see ``_stamps``), and for a stamp written as an
+    inline table or dotted keys, which it leaves alone only when it holds
+    ``release``.
     """
     crlf = "\r\n" in text and text.count("\r\n") == text.count("\n")
     body = text.replace("\r\n", "\n") if crlf else text
@@ -534,6 +616,8 @@ def set_stamp(text: str, release: str) -> str:
         else:
             lines[end:end] = block
     out = "\n".join(lines)
+    if drop_keep:
+        out = _drop_keep(out, drop_keep)
     stamps = _stamps(out)
     if (
         list(stamps) != ["repotemplates"]

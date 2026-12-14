@@ -178,3 +178,9 @@ def test_stray_files_lists_untracked_checkout_files() -> None:
     finally:
         probe.unlink()
     assert "template/stray-probe.txt" not in paths.stray_files(template)
+
+
+def test_stamp_help_limits_keep_drop_to_inline_table() -> None:
+    code, out = run_cli("stamp", "--help")
+    assert code == 0
+    assert "one-line inline table" in " ".join(out.split())
