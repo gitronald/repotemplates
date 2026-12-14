@@ -4,8 +4,9 @@
 
 `template/.gitignore` ignores `.claude/`, so plain `git add` refuses files under
 `template/.claude/`. Never use `git add -f`, and never add a `!.claude/...`
-negation to `template/.gitignore`. Stage edits with `git add -u` and new files
-with `git update-index --add`, then verify with `git ls-files template/.claude`
+negation to `template/.gitignore`. Stage edits with
+`git add template/.claude/<file> -u` and new files with
+`git update-index --add`, then verify with `git ls-files template/.claude`
 (`.claude/rules/template-payload.md` has the detail).
 
 ## Git hooks in this repo
