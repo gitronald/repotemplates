@@ -1,11 +1,11 @@
 ---
 id: 22
 slug: typer-plain-output-in-ci
-status: active
+status: done
 branch: feature/022-typer-plain-output-in-ci
 created: 2026-12-08T02:12:20-08:00
-concluded:
-pr:
+concluded: 2026-12-13T17:27:24-08:00
+pr: https://github.com/gitronald/repotemplates/pull/93
 ---
 
 # Turn off typer's forced terminal styling in the template's test workflow
@@ -122,3 +122,38 @@ problem each wrote their own fix, mostly a helper that strips ANSI codes from
   - Base: `dev` at `85a7834`
   - Worktree: `.worktrees/022-typer-plain-output-in-ci`
   - PR: pending
+- **2026-12-11T21:30:36-08:00** — Steps 1 to 5 done on the branch. Step 1, the mechanism: `typer/rich_utils.py` forces the terminal when `GITHUB_ACTIONS`, `FORCE_COLOR`, or `PY_COLORS` is set and drops the forcing when `_TYPER_FORCE_DISABLE_TERMINAL` is set, with the same lines in 0.15.0, 0.15.4, 0.16.0, and 0.29.3 (the newest). Run with `GITHUB_ACTIONS=true` and a `CliRunner` `--help` on typer 0.9.0, 0.12.5, 0.15.0, 0.15.4, 0.16.0, 0.20.0, 0.26.7, and 0.29.3 (the four oldest with click below 8.2, which they need): help is styled with nothing else set, plain with `_TYPER_FORCE_DISABLE_TERMINAL=1`, plain with `TERM=dumb`, and still styled with `NO_COLOR=1` (colour goes, bold stays, so option names are still split). The template sets no lower bound on typer, and no version tried needs one. Decision 4 therefore applies: both workflows set `TERM: dumb`, the public convention, and not typer's own variable. `TERM` reaches every program in the job, where the typer variable reached typer alone. Step 2: the manifest is built from release tags, so it does not change until the release (`scripts/build_manifest.py --check` reads current). Step 4: `tests/test_scaffold_ci.py` fills in the shipped template, runs its tests with `GITHUB_ACTIONS=true`, and checks they pass with the workflow's `env:` values and that `test_help_is_plain_text` alone fails without them. Checks: ruff, ruff format, pyrefly, and pytest exit 0 (322 passed), also with `GITHUB_ACTIONS=true TERM=dumb`. Step 6, the release, is left for the owner's review of the PR.
+- **2026-12-11T21:30:53-08:00** — PR opened: https://github.com/gitronald/repotemplates/pull/93
+- **2026-12-11T21:31:56-08:00** — CI on the PR passed at 9338730 (python 3.11 and 3.14, shellcheck, the init tests on Linux and macOS, identical). This is the first run of the TERM: dumb line under GitHub Actions itself: the scaffold's tests passed there with the workflow's values and the help assertion failed without them.
+- **2026-12-11T21:31:58-08:00** — Implemented: 3 commits ahead of `dev`.
+- **2026-12-13T17:28:00-08:00** — Merged `dev` into the branch at 73c9930 (19 commits behind; the PR read conflicting). The one conflict was CHANGELOG.md, where this plan's `[Unreleased]` entry and dev's publish-workflow and `--version` entries sat at the same spot; both kept. Index regenerated. Full gate after the merge: ruff, ruff format, pyrefly, pytest (354 passed, also with `GITHUB_ACTIONS=true TERM=dumb`), shellcheck, portability, and init.test.sh, all exit 0.
+  - Review follow-up: `/code-review` at medium on PR #93, posted to the PR. Raised: (1) `run_tests` stripped only the variables that force styling on, so an inherited `_TYPER_FORCE_DISABLE_TERMINAL=1` made the negative-control test fail spuriously (reproduced); (2) the scaffold fixture read every copied file as text, and a checkout's ignored `template/.ruff_cache/` holds binary files; (3) the workflow-env test pins the job env by exact equality. Actioned in a9d3ec9: (1) `scaffold_env()` drops every typer/rich terminal switch, tested by `test_inherited_terminal_switches_do_not_reach_the_scaffold`; (2) `fill_template()` copies without `__pycache__`, `.*_cache`, `.venv`, and `uv.lock`, tested by `test_fill_skips_strays_a_checkout_can_hold` (fails with UnicodeDecodeError when the ignore is removed). Conscious no-ops: (3) kept, since a new env variable should make the author check the negative-control run; also rejected were running only the help test in the negative-control run, sharing the fill with init.sh, and a speculative regex-indent case. Gate after the fix: all exit 0, 356 passed. The `TERM: dumb` lines are unchanged.
+
+## Handoff
+
+- **State.** Steps 1 to 5 are done and pushed on `feature/022-typer-plain-output-in-ci`, with the
+  review fixes (a9d3ec9) and this close. PR #93's CI passed at a9d3ec9. What remains is to merge
+  the PR into `dev` and run `planners finish 022`.
+- **Release (step 6): not done, and it stays with the owner.** Cut it with stanza once the PR is
+  merged, then regenerate the release manifest on `dev` as `CLAUDE.md` describes. Until then,
+  `repotemplates upgrade` does not carry the `TERM: dumb` line to existing repos.
+- **Open questions:** none.
+- **Handed elsewhere:** a downstream rollout of this fix to repos scaffolded from the template is
+  tracked outside this repo.
+- **Not verified:** typer releases beyond the range step 1 tried (0.9.0 to 0.29.3); whether a later
+  typer or rich release still gives plain help under `TERM=dumb` (the sample test's help assertion
+  is the guard); and an upgrade of a real repo that lists `.github/workflows/test.yml` in `keep`
+  (the changelog tells such a repo to add the line by hand).
+
+## Retrospective
+
+- Decision 4's check changed the design. The plan expected typer's own variable, but `TERM=dumb`
+  gave plain help on every typer tried, and it is a public convention, so the workflows use it.
+  `NO_COLOR` was the trap: colour goes and bold stays, so option names are still split.
+- Step 2's manifest regeneration was a misreading. The manifest is built from release tags, so it
+  changes at release time, not with the template edit.
+- The scaffold test ran on two things in the developer's environment: inherited terminal
+  switches and the checkout's stray files. The review caught both. A test that shells into a
+  copied template should start from a scrubbed environment and the shipped file set.
+- The branch sat implemented while `dev` moved 19 commits ahead, and the only real conflict was
+  adjacent changelog entries. Closing soon after the PR's CI passes would avoid the catch-up merge.
