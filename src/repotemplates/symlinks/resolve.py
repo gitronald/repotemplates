@@ -163,8 +163,9 @@ def _from_detection(
         roots = [g / "Shared drives" / symlink.drive for g in google_roots(machine)]
     elif symlink.kind == "drive-folder" and symlink.folder_id and symlink.name:
         # Where the client puts a folder someone else shared, once a shortcut
-        # to it is in My Drive. The directories above the name cannot be
-        # listed, so the path is tried whole. A folder in its owner's own
+        # to it is in My Drive. Under WSL the directories above the name
+        # refuse a listing (macOS lists them), so the path is tried whole on
+        # every platform. A folder in its owner's own
         # My Drive has no such path, and comes from a checkout, the setting,
         # or asking. A name is a label and may hold a slash; only one that is
         # a single path component is tried, so it cannot lead out of the id

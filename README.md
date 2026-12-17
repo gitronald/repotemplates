@@ -338,8 +338,9 @@ exists:
    Dropbox, the folders its own `info.json` names. A `drive-folder` symlink is
    detected where the client puts a folder someone else shared with you, once a
    shortcut to it is in your My Drive: `.shortcut-targets-by-id/<id>/<name>`
-   under the mount, tried as a whole path, since the folders above the name
-   cannot be listed. So `name` has to be the folder's current name. A folder in
+   under the mount, tried as a whole path, since under WSL the folders above
+   the name cannot be listed (macOS lists them). So `name` has to be the
+   folder's current name. A folder in
    your own My Drive has no such path, and resolves through another checkout,
    the setting, or asking
 4. **Asking**, on a terminal, and saving the answer to the setting, so each
