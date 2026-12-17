@@ -1,7 +1,7 @@
 ---
 id: 21
 slug: symlink-checks-on-macos
-status: active
+status: implemented
 branch: feature/021-symlink-checks-on-macos
 created: 2026-12-07T21:57:55-08:00
 concluded:
@@ -68,3 +68,4 @@ neither is worth forcing.
       - Docs: the README and the resolver's comment now say the listing is refused under WSL, not everywhere
 - **2026-12-16T17:58:24-08:00** — pyrefly on macOS reported `release` in `_is_wsl` as possibly unbound (on dev as well; Linux CI is clean, since the platform check reads differently there). The failed read now sets an empty release, with the same result, and pyrefly is clean on macOS.
 - **2026-12-16T17:59:00-08:00** — PR opened: https://github.com/gitronald/repotemplates/pull/98
+- **2026-12-16T17:59:06-08:00** — Implemented: 3 commits ahead of `dev`.
