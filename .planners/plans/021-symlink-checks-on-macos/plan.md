@@ -5,7 +5,7 @@ status: active
 branch: feature/021-symlink-checks-on-macos
 created: 2026-12-07T21:57:55-08:00
 concluded:
-pr:
+pr: https://github.com/gitronald/repotemplates/pull/98
 ---
 
 # Check symlink detection on macOS and a mount that drops in use
@@ -67,3 +67,4 @@ neither is worth forcing.
       - Item 4: the layout is the same as under WSL: `.shortcut-targets-by-id/<id>/<name>` under the client's folder, and a shared folder was detected and linked by its whole path. One difference: macOS lists the id folders and the folder above them, where WSL refuses. A renamed folder could be found by its id here but not under WSL, so detection still tries the whole path on every platform. A record with the right id and an old name ends `unresolved`, as before
       - Docs: the README and the resolver's comment now say the listing is refused under WSL, not everywhere
 - **2026-12-16T17:58:24-08:00** — pyrefly on macOS reported `release` in `_is_wsl` as possibly unbound (on dev as well; Linux CI is clean, since the platform check reads differently there). The failed read now sets an empty release, with the same result, and pyrefly is clean on macOS.
+- **2026-12-16T17:59:00-08:00** — PR opened: https://github.com/gitronald/repotemplates/pull/98
