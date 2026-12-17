@@ -67,7 +67,7 @@ def _is_wsl() -> bool:
     try:
         release = Path("/proc/sys/kernel/osrelease").read_text().lower()
     except OSError:
-        return False
+        release = ""
     return "microsoft" in release or "wsl" in release
 
 

@@ -1,11 +1,11 @@
 ---
 id: 21
 slug: symlink-checks-on-macos
-status: active
+status: implemented
 branch: feature/021-symlink-checks-on-macos
 created: 2026-12-07T21:57:55-08:00
 concluded:
-pr:
+pr: https://github.com/gitronald/repotemplates/pull/98
 ---
 
 # Check symlink detection on macOS and a mount that drops in use
@@ -60,3 +60,12 @@ neither is worth forcing.
   - Base: `dev` at `2329478`
   - Worktree: `.worktrees/021-symlink-checks-on-macos`
   - PR: pending
+- **2026-12-16T17:57:24-08:00** — Items 1 to 4 run on a macOS machine with Google Drive for desktop signed in to one account, in scratch repositories with a scratch config folder, so no real setting or symlink was touched.
+      - Item 1: detection found the client's folder, `Library/CloudStorage/GoogleDrive-<account>` in the home folder, with both markers. A `Google Drive` in the home folder is also on this machine, as a symlink to that same folder, not the older client's own folder: detection returned both roots, and the two candidates for a shared drive collapsed to one by their real path, so `create` linked it with no question. The older layout, a real `Google Drive` folder, was not on this machine and was not seen
+      - Item 2: the client keeps not-downloaded files as `dataless` (the file flag `ls -lO` shows). A `drive-folder` symlink whose `expect` named a dataless file ran `create` in 0.26 s and `check` in 0.21 s, both `ok`, and the file was still dataless afterwards: the stat and the listing fetched no content. No dataless folder was found to list, and the client was not taken offline, so a read against a client that does not answer was not seen
+      - Item 3: not run on a real install. This machine has no Dropbox client and no `.dropbox/info.json` in the home folder; detection returned no root, and a `dropbox` symlink without a terminal ended `unresolved`, naming the command and the `--target` route. No Linux machine was at hand. Both stay open beside items 5 and 6
+      - Item 4: the layout is the same as under WSL: `.shortcut-targets-by-id/<id>/<name>` under the client's folder, and a shared folder was detected and linked by its whole path. One difference: macOS lists the id folders and the folder above them, where WSL refuses. A renamed folder could be found by its id here but not under WSL, so detection still tries the whole path on every platform. A record with the right id and an old name ends `unresolved`, as before
+      - Docs: the README and the resolver's comment now say the listing is refused under WSL, not everywhere
+- **2026-12-16T17:58:24-08:00** — pyrefly on macOS reported `release` in `_is_wsl` as possibly unbound (on dev as well; Linux CI is clean, since the platform check reads differently there). The failed read now sets an empty release, with the same result, and pyrefly is clean on macOS.
+- **2026-12-16T17:59:00-08:00** — PR opened: https://github.com/gitronald/repotemplates/pull/98
+- **2026-12-16T17:59:06-08:00** — Implemented: 3 commits ahead of `dev`.
