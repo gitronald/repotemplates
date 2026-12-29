@@ -14,8 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   a git submodule as the project. From inside a submodule with its own
   `pyproject.toml` it used to check that repo and not the one containing it,
   and `uv run` there could install and build what the submodule declares. It
-  now checks the containing repo, or the outermost one when submodules are
-  nested. Edits made to a submodule from inside its host are not checked
+  now starts from the folder that holds the submodule (the outermost one when
+  submodules are nested), so it checks the containing repo's project. Edits made to a submodule from inside its host are not checked
   unless the host's own ruff and pyrefly settings cover them. `repotemplates
   upgrade` replaces an unmodified older copy.
 - The `install-template` prompt says to exclude submodules from ruff and

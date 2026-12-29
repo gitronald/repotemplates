@@ -121,3 +121,7 @@ two, give it its own plan.
   - **Release section, corrected:** the manifest is not touched here. It lists released versions only, an install fingerprints its own template at run time, and `scripts/build_manifest.py` adds the new hook after the release is tagged.
 - **2026-12-29T11:39:58-08:00** — PR opened: https://github.com/gitronald/repotemplates/pull/102
 - **2026-12-29T11:40:44-08:00** — Implemented: 2 commits ahead of `dev`.
+- **2026-12-29T11:43:57-08:00** — The hook, its tests, the prompt note, and the changelog entries are on PR 102.
+  - Review follow-up: two findings, both actioned. No conscious no-ops.
+    - The hook started from the containing repo's root, not the folder that holds the submodule, so a nested project holding a submodule was skipped. For a submodule with no `pyproject.toml` that was worse than the old hook. It now starts from that folder. Paired test: "Stop hook runs from the nested project that holds a submodule", which failed before the fix.
+    - The hook's comment read as if `uv` could never run in a submodule. A session opened in the submodule itself still checks it, through `CLAUDE_PROJECT_DIR`, when the containing repo has no project. That is the existing fallback, kept, and the comment now says so.

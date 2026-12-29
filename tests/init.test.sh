@@ -333,6 +333,7 @@ SUPER="$WORK/hook-super"
 hook_repo "$SUPER" '[project]\nname = "super"\n'
 add_submodule "$SUPER" "$WORK/hook-ws" sub/ws
 add_submodule "$SUPER" "$WORK/hook-mid" sub/mid
+add_submodule "$SUPER" "$WORK/hook-mono" packages/member/vendor/mono
 git -C "$SUPER" -c protocol.file.allow=always submodule --quiet update --init --recursive
 check "Stop hook runs from the containing repo inside a submodule" \
     hook_runs_from "$SUPER/sub/mid/packages" "$SUPER"
@@ -340,6 +341,8 @@ check "Stop hook runs from the containing repo inside a submodule that is a work
     hook_runs_from "$SUPER/sub/ws/packages/member" "$SUPER"
 check "Stop hook runs from the outermost repo inside a nested submodule" \
     hook_runs_from "$SUPER/sub/mid/sub/inner" "$SUPER"
+check "Stop hook runs from the nested project that holds a submodule" \
+    hook_runs_from "$SUPER/packages/member/vendor/mono" "$SUPER/packages/member"
 check "Stop hook still runs from a repo that holds submodules" \
     hook_runs_from "$SUPER/packages" "$SUPER"
 git -C "$SUPER" worktree add --quiet "$SUPER/.worktrees/wt" -b wt

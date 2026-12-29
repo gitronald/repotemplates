@@ -23,12 +23,13 @@ set -u
 # cwd is outside any project (a scratch directory).
 #
 # A submodule is another repo's code, and `uv run` there would install what it
-# declares and could run its build code. So from inside one, start at the repo
-# that contains it; the loop climbs out of nested submodules.
+# declares and could run its build code. So from inside one, start at the folder
+# that holds it; the loop climbs out of nested submodules. Only a session opened
+# in the submodule itself can still check it, through CLAUDE_PROJECT_DIR, when
+# the containing repo has no project.
 start=$PWD
-while super=$(git -C "$start" rev-parse --show-superproject-working-tree 2>/dev/null) &&
-    [ -n "$super" ]; do
-    start=$super
+while [ -n "$(git -C "$start" rev-parse --show-superproject-working-tree 2>/dev/null)" ]; do
+    start=$(dirname "$(git -C "$start" rev-parse --show-toplevel)")
 done
 root=$start
 while [ ! -f "$root/pyproject.toml" ] && [ "$root" != "/" ]; do
