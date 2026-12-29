@@ -1,8 +1,8 @@
 ---
 id: 25
 slug: stop-hook-in-submodules
-status: draft
-branch:
+status: active
+branch: feature/025-stop-hook-in-submodules
 created: 2026-12-29T11:17:41-08:00
 concluded:
 pr:
@@ -102,3 +102,11 @@ two, give it its own plan.
 
 - What the hook runs, and when it runs
 - Checking submodules in CI, where the template's workflow does not fetch them
+
+## Log
+
+- **2026-12-29T11:38:33-08:00** — Activated.
+  - Branch: `feature/025-stop-hook-in-submodules`
+  - Base: `dev` at `28853ed`
+  - Worktree: `.worktrees/025-stop-hook-in-submodules`
+  - PR: pending
