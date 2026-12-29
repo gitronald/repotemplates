@@ -2,7 +2,7 @@
 
 | # | Plan | Status | Concluded | PR |
 |---|---|---|---|---|
-| 025 | [Decide what the Stop hook checks when a session is inside a git submodule](plans/025-stop-hook-in-submodules/plan.md) | active | — | — |
+| 025 | [Decide what the Stop hook checks when a session is inside a git submodule](plans/025-stop-hook-in-submodules/plan.md) | active | — | [#102](https://github.com/gitronald/repotemplates/pull/102) |
 | 021 | [Check symlink detection on macOS and a mount that drops in use](plans/021-symlink-checks-on-macos/plan.md) | active | — | — |
 | 024 | [Add a symlink add command that writes a record from a local folder](plans/024-symlink-add-command/plan.md) | draft | — | — |
 | 011 | [Ship multiple templates: python-package, bash, and python-workspace](plans/011-multiple-templates/plan.md) | draft | — | — |
