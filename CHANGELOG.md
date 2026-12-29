@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The template's test workflow explains `TERM: dumb` in one inline comment.
+
 ## [0.22.0] - 2026-12-13
 
 ### Added
