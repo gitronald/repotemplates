@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.22.2] - 2026-12-29
+
 ### Changed
 
 - The template's pins move to `astral-sh/setup-uv` 10.4.2 and
