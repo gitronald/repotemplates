@@ -1,7 +1,7 @@
 ---
 id: 25
 slug: stop-hook-in-submodules
-status: active
+status: implemented
 branch: feature/025-stop-hook-in-submodules
 created: 2026-12-29T11:17:41-08:00
 concluded:
@@ -120,3 +120,4 @@ two, give it its own plan.
   - **Related question:** a short note in the `install-template` prompt says to exclude submodules from ruff and pyrefly. Checked with the template's settings: both read into a submodule.
   - **Release section, corrected:** the manifest is not touched here. It lists released versions only, an install fingerprints its own template at run time, and `scripts/build_manifest.py` adds the new hook after the release is tagged.
 - **2026-12-29T11:39:58-08:00** — PR opened: https://github.com/gitronald/repotemplates/pull/102
+- **2026-12-29T11:40:44-08:00** — Implemented: 2 commits ahead of `dev`.
