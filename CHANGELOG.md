@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The template's pins move to `astral-sh/setup-uv` 10.4.2 and
+  `ruff-pre-commit` 0.17.8.
+- The template's Renovate workflow moves to `renovatebot/github-action` 48.0.4,
+  which runs Renovate 45, and `actions/create-github-app-token` 3.5.0. The
+  shipped `renovate.json` needs no change. A repo with its own Renovate settings
+  should read the [Renovate 45 release
+  notes](https://github.com/renovatebot/renovate/releases/tag/45.0.0) first.
+
 ## [0.22.1] - 2026-12-29
 
 ### Changed
