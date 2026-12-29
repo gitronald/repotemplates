@@ -42,7 +42,10 @@ def workflow_env() -> dict[str, str]:
     text = (paths.template_root() / ".github/workflows/test.yml").read_text()
     block = re.search(r"^    env:\n((?:      .*\n)+)", text, re.MULTILINE)
     assert block is not None
-    pairs = re.findall(r"^      ([A-Za-z_]+): ([^$\n]+)$", block.group(1), re.MULTILINE)
+    # A value ends at an inline comment; one with an expression is not literal
+    pairs = re.findall(
+        r"^      ([A-Za-z_]+): ([^$#\n]+?)(?: +#.*)?$", block.group(1), re.MULTILINE
+    )
     return {key: value.strip().strip('"') for key, value in pairs}
 
 
