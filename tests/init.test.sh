@@ -170,7 +170,7 @@ no_placeholder_paths() {
 }
 
 version_stamped() {
-    grep -A1 -F '[tool.repotemplates]' "$1/pyproject.toml" | grep -qxF "version = \"$2\""
+    grep -qxF "version = \"$2\"" <<< "$(grep -A1 -F '[tool.repotemplates]' "$1/pyproject.toml")"
 }
 
 initial_commit() {

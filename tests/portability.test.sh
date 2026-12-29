@@ -30,7 +30,7 @@ rule() {
     local desc="$1" regex="$2" sample f hits rc
     shift 2
     for sample in "$@"; do
-        if ! printf '%s\n' "$sample" | grep -qE -- "$regex"; then
+        if ! grep -qE -- "$regex" <<< "$sample"; then
             echo "Error: rule '$desc' does not match its own sample: $sample"
             FAILURES=$((FAILURES + 1))
             return
