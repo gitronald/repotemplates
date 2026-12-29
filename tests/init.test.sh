@@ -309,6 +309,46 @@ mkdir -p "$WORK/hook-plain/member/src"
 printf '[project]\nname = "member"\n' > "$WORK/hook-plain/member/pyproject.toml"
 check "Stop hook walks up to the nearest project outside a repo" \
     hook_runs_from "$WORK/hook-plain/member/src" "$WORK/hook-plain/member"
+
+# commit_all <repo>
+commit_all() {
+    git -C "$1" add -A && git -C "$1" commit --quiet -m "all"
+}
+
+# add_submodule <repo> <source repo> <path>. git refuses a submodule from a
+# local path unless the file protocol is allowed.
+add_submodule() {
+    git -C "$1" -c protocol.file.allow=always submodule --quiet add "$2" "$3" &&
+        commit_all "$1"
+}
+
+# A submodule is another repo's code: the hook checks the repo that holds it,
+# and never runs uv, which can run a project's build code, in the submodule.
+# hook-ws and hook-mono are the submodules, hook-mid holds one of its own.
+commit_all "$WORK/hook-ws"
+commit_all "$WORK/hook-mono"
+hook_repo "$WORK/hook-mid" '[project]\nname = "mid"\n'
+add_submodule "$WORK/hook-mid" "$WORK/hook-mono" sub/inner
+SUPER="$WORK/hook-super"
+hook_repo "$SUPER" '[project]\nname = "super"\n'
+add_submodule "$SUPER" "$WORK/hook-ws" sub/ws
+add_submodule "$SUPER" "$WORK/hook-mid" sub/mid
+add_submodule "$SUPER" "$WORK/hook-mono" packages/member/vendor/mono
+git -C "$SUPER" -c protocol.file.allow=always submodule --quiet update --init --recursive
+check "Stop hook runs from the containing repo inside a submodule" \
+    hook_runs_from "$SUPER/sub/mid/packages" "$SUPER"
+check "Stop hook runs from the containing repo inside a submodule that is a workspace" \
+    hook_runs_from "$SUPER/sub/ws/packages/member" "$SUPER"
+check "Stop hook runs from the outermost repo inside a nested submodule" \
+    hook_runs_from "$SUPER/sub/mid/sub/inner" "$SUPER"
+check "Stop hook runs from the nested project that holds a submodule" \
+    hook_runs_from "$SUPER/packages/member/vendor/mono" "$SUPER/packages/member"
+check "Stop hook still runs from a repo that holds submodules" \
+    hook_runs_from "$SUPER/packages" "$SUPER"
+git -C "$SUPER" worktree add --quiet "$SUPER/.worktrees/wt" -b wt
+git -C "$SUPER/.worktrees/wt" -c protocol.file.allow=always submodule --quiet update --init
+check "Stop hook runs from the worktree inside a worktree's submodule" \
+    hook_runs_from "$SUPER/.worktrees/wt/sub/mid" "$SUPER/.worktrees/wt"
 check "[tool.repotemplates] stamped with VERSION $expected_version" \
     version_stamped "$P" "$expected_version"
 check "license key folded to lowercase" grep -qF "gh api licenses/mit " "$STUB_LOG"

@@ -2,11 +2,11 @@
 
 | # | Plan | Status | Concluded | PR |
 |---|---|---|---|---|
-| 025 | [Decide what the Stop hook checks when a session is inside a git submodule](plans/025-stop-hook-in-submodules/plan.md) | active | — | — |
 | 021 | [Check symlink detection on macOS and a mount that drops in use](plans/021-symlink-checks-on-macos/plan.md) | active | — | — |
 | 024 | [Add a symlink add command that writes a record from a local folder](plans/024-symlink-add-command/plan.md) | draft | — | — |
 | 011 | [Ship multiple templates: python-package, bash, and python-workspace](plans/011-multiple-templates/plan.md) | draft | — | — |
 | 009 | [Offer CodeQL default setup on public repos](plans/009-codeql-default-setup/plan.md) | draft | — | — |
+| 025 | [Decide what the Stop hook checks when a session is inside a git submodule](plans/025-stop-hook-in-submodules/plan.md) | done | 2026-12-29 11:43 PT | [#102](https://github.com/gitronald/repotemplates/pull/102) |
 | 022 | [Turn off typer's forced terminal styling in the template's test workflow](plans/022-typer-plain-output-in-ci/plan.md) | done | 2026-12-13 17:27 PT | [#93](https://github.com/gitronald/repotemplates/pull/93) |
 | 023 | [Add a --version option to the scaffold CLI and read-only permissions to the publish build job](plans/023-cli-version-and-build-permissions/plan.md) | done | 2026-12-13 15:36 PT | [#94](https://github.com/gitronald/repotemplates/pull/94) |
 | 018 | [Check the release tag against the package version before publishing](plans/018-publish-tag-version-check/plan.md) | done | 2026-12-13 14:56 PT | [#96](https://github.com/gitronald/repotemplates/pull/96) |

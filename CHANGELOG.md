@@ -10,6 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - The template's test workflow explains `TERM: dumb` in one inline comment.
+- The scaffolded Stop hook (`.claude/hooks/lint-typecheck.sh`) no longer treats
+  a git submodule as the project. From inside a submodule with its own
+  `pyproject.toml` it used to check that repo and not the one containing it,
+  and `uv run` there could install and build what the submodule declares. It
+  now starts from the folder that holds the submodule (the outermost one when
+  submodules are nested), so it checks the containing repo's project. Edits made to a submodule from inside its host are not checked
+  unless the host's own ruff and pyrefly settings cover them. `repotemplates
+  upgrade` replaces an unmodified older copy.
+- The `install-template` prompt says to exclude submodules from ruff and
+  pyrefly in a repo with a `.gitmodules`.
 
 ## [0.22.0] - 2026-12-13
 

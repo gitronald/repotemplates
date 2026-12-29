@@ -1,11 +1,11 @@
 ---
 id: 25
 slug: stop-hook-in-submodules
-status: active
+status: done
 branch: feature/025-stop-hook-in-submodules
 created: 2026-12-29T11:17:41-08:00
-concluded:
-pr:
+concluded: 2026-12-29T11:43:58-08:00
+pr: https://github.com/gitronald/repotemplates/pull/102
 ---
 
 # Decide what the Stop hook checks when a session is inside a git submodule
@@ -110,3 +110,26 @@ two, give it its own plan.
   - Base: `dev` at `28853ed`
   - Worktree: `.worktrees/025-stop-hook-in-submodules`
   - PR: pending
+- **2026-12-29T11:39:41-08:00** — Step 1 reproduced, and the owner chose the containing repo, so step 2 is built.
+
+  - **Reproduced** in a scratch repo with a stand-in `uv`: from a submodule with its own `pyproject.toml`, a folder below it, a submodule inside it, a submodule that declares a workspace, and the same in a linked worktree, the hook ran in the submodule each time. With the real `uv` it created a `.venv` there.
+  - **`--show-superproject-working-tree`** prints the direct parent from a submodule, a folder below it, and a nested submodule, the worktree's own path from a submodule in a linked worktree, and nothing in an ordinary repo or a linked worktree.
+  - **Decision (owner):** check the containing repo. Accepted cost: edits made to a submodule from inside its host are not checked unless the host's own settings cover them.
+  - **The hook** climbs out of submodules before the walk, and asks git for the toplevel of that starting directory. Five cases are added to `tests/init.test.sh`, beside the hook's existing root tests; four of them failed before the change, and the fifth (a repo that holds submodules, from its own folder) passed before and after.
+  - **Not detected:** a clone nested in a repo without being registered, and a linked worktree made from a submodule, which keeps its own root. Both are left alone: the second is a deliberate checkout to work in.
+  - **Related question:** a short note in the `install-template` prompt says to exclude submodules from ruff and pyrefly. Checked with the template's settings: both read into a submodule.
+  - **Release section, corrected:** the manifest is not touched here. It lists released versions only, an install fingerprints its own template at run time, and `scripts/build_manifest.py` adds the new hook after the release is tagged.
+- **2026-12-29T11:39:58-08:00** — PR opened: https://github.com/gitronald/repotemplates/pull/102
+- **2026-12-29T11:40:44-08:00** — Implemented: 2 commits ahead of `dev`.
+- **2026-12-29T11:43:57-08:00** — The hook, its tests, the prompt note, and the changelog entries are on PR 102.
+  - Review follow-up: two findings, both actioned. No conscious no-ops.
+    - The hook started from the containing repo's root, not the folder that holds the submodule, so a nested project holding a submodule was skipped. For a submodule with no `pyproject.toml` that was worse than the old hook. It now starts from that folder. Paired test: "Stop hook runs from the nested project that holds a submodule", which failed before the fix.
+    - The hook's comment read as if `uv` could never run in a submodule. A session opened in the submodule itself still checks it, through `CLAUDE_PROJECT_DIR`, when the containing repo has no project. That is the existing fallback, kept, and the comment now says so.
+
+## Retrospective
+
+- Reproducing it first settled the plan's open question quickly: every case it listed behaved as predicted, and the real `uv` left a `.venv` in the submodule.
+- The plan's likely change, moving to the containing repo's root, was wrong for a submodule inside a nested project. Its own list of tests had no such case, so the review found it and the plan did not. A change to where a walk starts needs a test for each kind of folder between the old start and the new one.
+- The hook's root tests already lived in `tests/init.test.sh`, with a stand-in `uv`, so no new test harness was needed.
+- The plan asked for a manifest update in the change itself. The manifest is generated from release tags, so that belongs to the step after a release, which the repo's `CLAUDE.md` already covers.
+- Not verified: the hook in a live Claude Code session that stops inside a submodule. The tests run the script directly.
