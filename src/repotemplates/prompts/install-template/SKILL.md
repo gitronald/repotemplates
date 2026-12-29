@@ -324,6 +324,10 @@ Notes:
   `[[tool.pyrefly.sub-config]]` relaxations on the legacy paths (e.g. vendored
   themes, generated config) rather than weakening the global preset — new code
   stays strict.
+- **Submodules**: in a repo with a `.gitmodules`, add each submodule's path to
+  ruff's `extend-exclude` and pyrefly's `project-excludes`, since `ruff check .`
+  and `pyrefly check` otherwise read into them. Skip a submodule the repo means
+  to check as its own code.
 - **Existing CI workflows** (deploy, docs, etc.) are repo features — leave them.
 - **Action pinning**: workflows ship with actions pinned to commit SHAs with a
   `# vX.Y.Z` comment (e.g. `actions/checkout@3d3c42e…  # v7.0.1`), so a

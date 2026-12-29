@@ -1,8 +1,8 @@
 ---
 id: 21
 slug: symlink-checks-on-macos
-status: draft
-branch:
+status: active
+branch: feature/021-symlink-checks-on-macos
 created: 2026-12-07T21:57:55-08:00
 concluded:
 pr:
@@ -52,3 +52,11 @@ neither is worth forcing.
 
 - Native Windows
 - Reporting symlink state from `repotemplates check`, which plan 020 decided against
+
+## Log
+
+- **2026-12-16T17:55:25-08:00** — Activated.
+  - Branch: `feature/021-symlink-checks-on-macos`
+  - Base: `dev` at `2329478`
+  - Worktree: `.worktrees/021-symlink-checks-on-macos`
+  - PR: pending
