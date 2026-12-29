@@ -1,10 +1,10 @@
 ---
 id: 25
 slug: stop-hook-in-submodules
-status: implemented
+status: done
 branch: feature/025-stop-hook-in-submodules
 created: 2026-12-29T11:17:41-08:00
-concluded:
+concluded: 2026-12-29T11:43:58-08:00
 pr: https://github.com/gitronald/repotemplates/pull/102
 ---
 
@@ -125,3 +125,11 @@ two, give it its own plan.
   - Review follow-up: two findings, both actioned. No conscious no-ops.
     - The hook started from the containing repo's root, not the folder that holds the submodule, so a nested project holding a submodule was skipped. For a submodule with no `pyproject.toml` that was worse than the old hook. It now starts from that folder. Paired test: "Stop hook runs from the nested project that holds a submodule", which failed before the fix.
     - The hook's comment read as if `uv` could never run in a submodule. A session opened in the submodule itself still checks it, through `CLAUDE_PROJECT_DIR`, when the containing repo has no project. That is the existing fallback, kept, and the comment now says so.
+
+## Retrospective
+
+- Reproducing it first settled the plan's open question quickly: every case it listed behaved as predicted, and the real `uv` left a `.venv` in the submodule.
+- The plan's likely change, moving to the containing repo's root, was wrong for a submodule inside a nested project. Its own list of tests had no such case, so the review found it and the plan did not. A change to where a walk starts needs a test for each kind of folder between the old start and the new one.
+- The hook's root tests already lived in `tests/init.test.sh`, with a stand-in `uv`, so no new test harness was needed.
+- The plan asked for a manifest update in the change itself. The manifest is generated from release tags, so that belongs to the step after a release, which the repo's `CLAUDE.md` already covers.
+- Not verified: the hook in a live Claude Code session that stops inside a submodule. The tests run the script directly.
